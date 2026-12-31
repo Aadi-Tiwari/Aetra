@@ -1,0 +1,114 @@
+/* What every surface of the 3D model shares: the time of day, the wave that runs out when a hospital closes, and the pointer. */
+
+import * as THREE from "three";
+
+export type Uniforms = Record<string, THREE.IUniform>;
+
+export const shared = {
+  uTime: { value: 0 },
+  uLand: { value: null as THREE.Texture | null },
+  uHalf: { value: 1 },
+  uUnit: { value: 0.5 },
+  /** 0 is a clear day, 1 is night. */
+  uNight: { value: 0 },
+  /** How far from the middle the buildings have come out of the ground, in metres. */
+  uRise: { value: 60000 },
+  /** A ring that lifts everything it passes: where it started, its radius, its strength. */
+  uWave: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** Where the pointer touches the ground, and how strongly the city answers. */
+  uPoint: { value: new THREE.Vector4(0, 0, 0, 100) },
+  /** Trees shrink away when they would be too small to see. */
+  uTrees: { value: 1 },
+  /** Aerial photos, from the whole view to the blocks around the hospital, and how far each one reaches. */
+  uWide: { value: null as THREE.Texture | null }, uCore: { value: null as THREE.Texture | null }, uNear: { value: null as THREE.Texture | null },
+  uReaches: { value: new THREE.Vector3(1, 1, 1) },
+  /** Close-up brick, boards, concrete, asphalt, grass, shingles and gravel. */
+  uDetail: { value: null as THREE.Texture | null },
+  uLeaf: { value: null as THREE.Texture | null },
+  /** 1 is a pale map for the printed page, where only the streets carry colour. */
+  uPaper: { value: 0 },
+};
+
+export const LAND = /* glsl */ `
+uniform sampler2D uLand; uniform float uHalf, uUnit, uTime, uNight, uRise; uniform vec4 uWave, uPoint;
+float land(vec2 p) { return texture2D(uLand, vec2(p.x, -p.y) / (2.0 * uHalf) + 0.5).r; }
+float hash(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
+/* Buildings overshoot a little and settle, closest to the middle first. */
+float grown(vec2 at) {
+  float d = length(at), t = clamp((uRise - d) / (420.0 + d * 0.35), 0.0, 1.0) - 1.0;
+  return max(0.0, 1.0 + 2.1 * t * t * t + 1.1 * t * t);
+}
+float surge(vec2 at) { float x = (length(at - uWave.xy) - uWave.z) / (70.0 + uWave.z * 0.07); return uWave.w * exp(-x * x); }
+float touched(vec2 at) { vec2 q = (at - uPoint.xy) / uPoint.w; return uPoint.z * exp(-dot(q, q)); }
+`;
+
+/** The real ground seen from the air. `p` is metres east and north of the middle. */
+export const PHOTO = /* glsl */ `
+uniform sampler2D uWide, uCore, uNear; uniform vec3 uReaches;
+float inside(vec2 p, float reach, float soft) { vec2 q = reach - abs(p); return smoothstep(0.0, soft, min(q.x, q.y)); }
+/* Softness above zero gives the general colour of a place without its small spots. */
+vec3 photo(vec2 p, float soft) {
+  vec3 c = texture2D(uWide, p / (2.0 * uReaches.x) + 0.5).rgb;
+  c = mix(c, texture2D(uCore, p / (2.0 * uReaches.y) + 0.5, soft * 0.4).rgb, inside(p, uReaches.y, 600.0));
+  return mix(c, texture2D(uNear, p / (2.0 * uReaches.z) + 0.5, soft).rgb, inside(p, uReaches.z, 110.0));
+}`;
+/** How much lighter or darker one spot of a surface is than the rest of it. */
+export const DETAIL = /* glsl */ `
+uniform sampler2DArray uDetail;
+const float BRICK = 0.0, BOARDS = 1.0, CONCRETE = 2.0, ASPHALT = 3.0, GRASS = 4.0, SHINGLE = 5.0, GRAVEL = 6.0;
+vec3 grain(float layer, vec2 at) { return texture(uDetail, vec3(at, layer)).rgb * 2.0; }
+float bright(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }`;
+/* Tilts the surface by how fast `relief`, a height in metres, changes across the screen. */
+const BUMP = /* glsl */ `
+#include <normal_fragment_maps>
+{
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+  float det = dot(sx, r1) * faceDirection;
+  normal = normalize(abs(det) * normal - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2));
+}`;
+
+/** Adds code to a built-in material, so lights, shadows and fog keep working. Set `bumpy` when `colour` works out a `relief`, and `round` to light both sides alike. */
+export interface Patch { vertexHead?: string; normal?: string; position?: string; fragmentHead?: string; cut?: string; colour?: string; rough?: string; glow?: string; bumpy?: boolean; round?: boolean; uniforms?: Uniforms }
+export function patch<T extends THREE.Material>(material: T, { vertexHead = "", normal, position, fragmentHead = "", cut = "", colour, rough = "", glow = "", bumpy = false, round = false, uniforms = {} }: Patch): T {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, shared, uniforms);
+    shader.vertexShader = `${LAND}${vertexHead}\n${shader.vertexShader}`
+      .replace("#include <beginnormal_vertex>", normal ?? "#include <beginnormal_vertex>")
+      .replace("#include <begin_vertex>", position ?? "#include <begin_vertex>")
+      /* The model fades into the sky before its square edge can show. */
+      .replace("#include <fog_vertex>", "vFogDepth = -mvPosition.z + 60000.0 * pow(smoothstep(0.80, 1.0, max(abs(transformed.x), abs(transformed.z)) / uHalf), 2.0);");
+    shader.fragmentShader = `uniform float uNight, uTime, uPaper;\n${fragmentHead}\n${shader.fragmentShader}`
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${cut}`)
+      .replace("#include <color_fragment>", `${colour ?? "#include <color_fragment>"}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52 + 0.44 * sqrt(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)))), uPaper * 0.88);`)
+      .replace("#include <normal_fragment_begin>", round ? "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;" : "#include <normal_fragment_begin>")
+      .replace("#include <normal_fragment_maps>", bumpy ? BUMP : "#include <normal_fragment_maps>")
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${rough}`)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${glow}`);
+  };
+  material.customProgramCacheKey = () => vertexHead + normal + position + fragmentHead + cut + colour + rough + glow + bumpy + round;
+  return material;
+}
+
+const CELLS = 20;
+
+/** Splits records into map squares, so squares off the screen cost nothing. */
+export function squares(count: number, half: number, placeOf: (i: number) => [number, number]) {
+  const lists: number[][] = Array.from({ length: CELLS * CELLS }, () => []);
+  const cell = (v: number) => Math.min(CELLS - 1, Math.max(0, Math.floor(((v + half) / (2 * half)) * CELLS)));
+  for (let i = 0; i < count; i++) {
+    const [x, y] = placeOf(i);
+    lists[cell(y) * CELLS + cell(x)].push(i);
+  }
+  return lists;
+}
+
+/** Tells the renderer how big a square is, so it can skip it. */
+export function fence(mesh: THREE.Mesh, cell: number, half: number) {
+  const step = (half * 2) / CELLS;
+  const x = -half + ((cell % CELLS) + 0.5) * step, y = -half + (Math.floor(cell / CELLS) + 0.5) * step;
+  mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, 60, -y), step * 0.78 + 300);
+}
+
+/** A hex colour as shader code. */
+export const tone = (hex: string) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
+export const night = (day: string, dark: string) => `mix(${tone(day)}, ${tone(dark)}, uNight)`;
