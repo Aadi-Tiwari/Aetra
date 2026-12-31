@@ -1,12 +1,14 @@
 # Aetra
 
-**See who loses when a hospital closes.**
+**See who loses emergency care when a hospital closes.**
 
 Live site: **https://aetra-five.vercel.app**
 
-Aetra is a 3D map of the streets around a hospital. Close the hospital and its lights go out, night falls, and every street that ends up farther from an emergency room turns red. Aetra counts the people, shows where they would have to go, and prints one page to bring to the public hearing.
+When a hospital closes, the trip to an emergency room gets longer, and for some patients those minutes matter. Aetra shows which neighborhoods lose the most time, what that can mean for people there who have a heart attack, a stroke or no car, and where opening an emergency center would help the most. Then it prints one page for the public hearing and gives you the words to say there.
 
-![MetroSouth hospital in a 3D model of Blue Island, with a round button to hold until it closes](docs/front.webp)
+It is a 3D map you can use. Close the hospital and its lights go out, the ambulance drives past the dark entrance, and every street that ends up farther from an emergency room turns red.
+
+![The emergency entrance of MetroSouth hospital in a 3D model of Blue Island, with a round button to hold until it closes](docs/front.webp)
 
 ## A closure that really happened
 
@@ -17,18 +19,59 @@ MetroSouth Medical Center in Blue Island, Illinois shut in September 2019. Aetra
 | People whose closest emergency room was MetroSouth | 68,556 |
 | Their average drive, before and after | 9 minutes, then 14 |
 | People in Blue Island who lost at least 8 minutes each way | 20,311 (all of them) |
+| People who lost more than 10 minutes each way | 9,193 |
 | Affected households with no car | about 3,500 |
+| The average trip by bus or train, before and after | 28 minutes, then 40 |
+
+## What it means for patients
+
+![An ambulance passing the dark emergency entrance, next to four counts: 3,200 adults with heart disease, 2,300 who have had a stroke, 1,399 births and 7,000 adults with no reliable ride](docs/patients.webp)
+
+About 3,200 adults in those neighborhoods have heart disease, 2,300 have had a stroke, 6,000 have asthma and 7,000 have no reliable ride (CDC estimates).
+
+- **Heart attack.** [A study of 1.35 million Medicare patients](https://pmc.ncbi.nlm.nih.gov/articles/PMC5297408/) looked at emergency room closures across the country. Where the drive grew by 10 to 30 minutes, 1.6 more patients in every 100 died within 90 days. Where it grew by less than 10, deaths did not go up.
+- **Stroke.** MetroSouth was a certified stroke center and treated 297 stroke patients in 2018, according to testimony at the [state hearing](https://hfsrb.illinois.gov/project.metrosouth-medical-center--blue-island--e-024-19.html).
+- **Birth.** 1,399 babies were born there in 2017. Roseland Community Hospital, now the closest emergency room for 37,443 people, [closed its own maternity ward](https://news.wttw.com/node/55353) on October 31, 2026.
+
+[A California study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4096136/) found no clear change in deaths where most trips grew by less than a mile. Aetra does not predict deaths or give medical advice. In an emergency, call 911.
+
+## What would fix it
+
+Five health centers near MetroSouth are open today. Aetra puts an emergency center in each one and counts who still loses 10 minutes or more, the point from which the national study found more deaths.
+
+![An emergency center at Beloved Community Family Wellness: 0 people would lose 10 minutes or more, down from 9,193](docs/fix.webp)
+
+| Emergency center at | People still losing 10 minutes or more | Lost time that comes back |
+|---|---|---|
+| None (today) | 9,193 | 0% |
+| Beloved Community Family Wellness | 0 | 93% |
+| ACCESS Blue Island Family Health Center | 0 | 86% |
+| Christian Community Health Center | 0 | 33% |
+| LCHC at Olive Branch Mission, Pullman | 0 | 31% |
+| South Suburban Homeless Outreach Center | 9,193 | 12% |
+
+None of the five is an emergency room today. Opening one takes money, staff and a state license, and it would not replace a full hospital.
+
+## It happened again in March 2026
+
+West Suburban Medical Center in Oak Park [stopped taking emergency patients on March 25, 2026](https://www.oakpark.com/2026/03/25/west-suburban-medical-center-closes-patient-care-amid-payroll-crisis/). It was the closest emergency room for 75,430 people. Their average drive only grows from 4.0 to 6.4 minutes on empty roads, but Loretto Hospital becomes the closest for 51,464 of them. About 3,500 adults there have heart disease and 9,400 have no reliable ride.
+
+This one is not settled. The closure is called temporary, and Illinois [limits that to one year](https://ilga.gov/ftp/JCAR/AdminCode/077/077011300B02400R.html) unless its board allows more. By late March 2027 the owner has to [reopen, ask for more time or close it for good](https://abc7chicago.com/post/oak-park-west-suburban-medical-center-leaders-outline-plans-future-hospital-abruptly-closed-last-week/18820997/). In December 2026 the company managing it said it [could not reopen in its current state](https://www.oakpark.com/2026/12/26/insight-health-says-west-sub-cannot-be-reopened-in-its-current-state/). [Its hearing page](https://aetra-five.vercel.app/try.html#west) is ready to print.
+
+## What you can do on the site
 
 The site also has maps of San Francisco, Houston, Fresno and New York City, where you can close up to three hospitals at once.
 
 The front page is one 3D city that you move through by scrolling. Along the way you can:
 
 - hold a button to close the hospital
-- pick any street and race its two drives, before and after
+- see what longer trips mean for four kinds of patients
+- pick any street and race its two drives, before and after, and see the trip by bus
 - drag a clock and watch 686 cars, one for every 100 people, look for an emergency room
 - guess a drive time from the state's report, then check it
-- open an emergency center at five real health centers and see how much time comes back
+- open an emergency center at five real health centers and see who still loses 10 minutes or more
 - type a sentence and watch it land on the page for the hearing
+- copy a short talk made from the same numbers, with your sentence in it
 
 ![The same streets at night after the hospital closed, in red](docs/metrosouth.webp)
 
@@ -38,7 +81,15 @@ The printed page looks like this:
 
 ## Who it is for
 
-People who have to speak at a hearing with a few minutes and no staff: residents, nurses, fire chiefs, city councils. In Illinois the public can ask for a hearing when a hospital applies to close, and the state posts the application online. That notice is the moment to send them the page.
+People who have to speak at a hearing with a few minutes and no staff: residents, nurses, fire chiefs, city councils. In Illinois the public can ask for a hearing when a hospital applies to close, and the state posts [a notice online](https://hfsrb.illinois.gov/announcements.html). That notice is the moment to send them the page.
+
+The site gives the steps under Illinois' rules, checked on December 31, 2026:
+
+1. **Ask for a hearing.** Anyone can, in writing. The notice gives the deadline, [at least 15 days](https://ilga.gov/ftp/JCAR/AdminCode/077/077011300I09200R.html) after it is posted.
+2. **Send the page.** It has to be signed, with a name and address, and arrive at least 20 days before the board meets. [Email and fax are not accepted](https://ilga.gov/ftp/JCAR/AdminCode/077/077011300I09500R.html).
+3. **Say it out loud.** The [hearing officer decides](https://ilga.gov/ftp/JCAR/AdminCode/077/077011300I09400R.html) how long each person can speak. At MetroSouth's hearing it was three minutes, and the talk takes about one.
+
+Other states have their own rules, so for the other four cities the site says to ask the state health department first.
 
 ## Run it
 
@@ -60,6 +111,7 @@ Open http://localhost:5190 for the front page. The tool for closing other hospit
 4. **The 3D city.** 170,000 building shapes, 67,450 street pieces, water, terrain and trees, all from open data and drawn with three.js. The ground and roofs are aerial photos, sharpest around each of the 64 hospitals, where you can zoom in until you see single cars and lane lines. The open data takes some building heights from the trees above them, so in Chicago and Houston they are checked against public laser scans. Walls, doors and windows are drawn by the graphics card from photos of brick, boards and concrete. Street colors are worked out there too, so a closure shows up right away.
 5. **The hospital.** MetroSouth, its ambulance and the cars are modeled with Python scripts in Blender. The hospital follows its real outline and [seven floors](https://www.loopnet.com/Listing/2310-York-St-Blue-Island-IL/33151784). Its walls, windows and signs are drawn in. The 2,722 parked cars stand where a 2025 aerial photo shows them. The hospital's own lots are nearly empty in that photo, taken more than five years after it closed.
 6. **The 686 cars.** Each one stands for 100 people. Homes are picked at random by population, and every car follows its real shortest route in usual traffic.
+7. **Bus and train.** For each of the 686 homes, a script searches the CTA, Pace and Metra timetables for one weekday, January 12, 2027. It takes the fastest trip for every five minutes from 8 am to 8 pm, walking and waiting included, and keeps the middle one. Ten homes have no such trip.
 
 The site is TypeScript and React, built with Vite. The scroll position sets the camera, the light and the streets, and GSAP moves everything a click sets off.
 
@@ -80,6 +132,7 @@ The site is TypeScript and React, built with Vite. The scroll position sets the 
 - **Real trips.** On two later weeks the adjustment had not seen (26,194 trips, 1,919 routes), it was off by 1.9 minutes on average and within 3 minutes on 80% of routes. Results: [`backend/ride_check.json`](backend/ride_check.json).
 - **The state's report.** The 2019 staff report lists drive times to eight hospitals. Aetra's empty-road times differ by 2.2 minutes on average. With usual traffic, all eight drives are longer than the report says.
 - **What happened next.** By drive time alone, 92% of the affected people would go to Roseland, Ingalls or Little Company of Mary. A month after the closure, Blue Island's fire chief [named the same three](https://www.pressreader.com/usa/daily-southtown-sunday/20191027/281827170555241).
+- **Bus trips.** A second search, written another way, gave the same middle time to within 1 minute on nine homes picked from the list.
 
 ```sh
 cd web
@@ -90,7 +143,8 @@ npm test
 
 ## What it can't tell you
 
-- How many people will die. [The best study we found](https://www.nber.org/papers/w22861) ties higher heart attack deaths to drives that grow by 30 minutes or more. Blue Island's grew by about 10.
+- How many people will die. The two studies above cover many hospitals at once, and neither one looked at Blue Island by itself.
+- How long the bus took in 2019. That timetable is no longer posted, so bus and train times are for January 2027.
 - How fast an ambulance goes. Sirens and freight trains are not in the model.
 - Whether the next hospital has room.
 - Usual traffic outside Chicago. The other four cities show empty-road times.
@@ -112,8 +166,11 @@ uv run --group geo python ../pipeline/records.py chicago
 uv run --group geo python ../pipeline/records.py nyc
 uv run --group geo python ../pipeline/records.py sf
 uv run --group geo --with pillow python ../pipeline/build.py
+uv run --group geo python ../pipeline/health.py
+uv run --group geo --with pillow python ../pipeline/west_suburban.py
 uv run --group geo python ../pipeline/trip_chart.py
 uv run --with pyshp --with pillow python ../pipeline/cars.py
+uv run --group geo python ../pipeline/buses.py
 uv run --with pillow python ../pipeline/surfaces.py
 uv run --with pillow python ../pipeline/photo.py
 uv run --no-project --with ultralytics --with scipy python ../pipeline/parked.py
@@ -137,6 +194,8 @@ node pack.mjs
 | Rideshare trips, January and February 2026 | [City of Chicago](https://data.cityofchicago.org/d/6dvr-xwnh) |
 | Hospitals | Medicare hospital list (November 2026), [New York](https://health.data.ny.gov/d/vn5v-hh5r), [California](https://data.chhs.ca.gov/dataset/licensed-healthcare-facility-listing) and [Texas](https://www.dshs.texas.gov/dshs-ems-trauma-systems/trauma-system-development/texas-trauma-facilities) state lists |
 | Health centers and insurance | [HRSA](https://data.hrsa.gov/), [CDC PLACES](https://www.cdc.gov/places/) |
+| Heart disease, stroke, asthma and rides | [CDC PLACES, census tracts, 2025 release](https://data.cdc.gov/d/cwsq-ngmh) |
+| Bus and train timetables, December 2026 | [CTA](https://www.transitchicago.com/developers/gtfs/), [Pace](https://www.pacebus.com/gtfs) and [Metra](https://metra.com/developers) |
 | Buildings, water, place names | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
 | Terrain | Mapzen terrain tiles |
 | Aerial photos of the ground and roofs, tree positions | USDA and USGS, [The National Map](https://apps.nationalmap.gov/) (public domain) |
