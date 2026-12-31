@@ -34,8 +34,8 @@ const mood = (m: Partial<Mood>): Mood => ({ night: 1, loss: 1, flow: 0, pair: 0,
 
 const TOWERS = eye(200, 700, 21500, 24, 27, 0.1, 0.04), PHONE_TOWERS = eye(300, 700, 43000, 14, 38, 0, 0.0);
 export const STOPS: Stop[] = [
-  { scene: "hero", at: 0, eye: eye(10, -30, 300, -112, 10, 0.17, -0.2), phone: eye(20, -30, 440, -112, 9, -0.06, 0.02), ...mood({ flow: 1, sky: 1 }) },
-  { scene: "hero", at: 0.35, eye: eye(20, -40, 420, -100, 13, 0.17, -0.2), ...mood({ flow: 1, sky: 1 }) },
+  { scene: "hero", at: 0, eye: eye(10, -18, 262, -136, 10, 0.17, -0.2), phone: eye(20, -20, 420, -134, 9, -0.06, 0.02), ...mood({ flow: 1, sky: 1 }) },
+  { scene: "hero", at: 0.35, eye: eye(20, -35, 420, -118, 13, 0.17, -0.2), ...mood({ flow: 1, sky: 1 }) },
   { scene: "hero", at: 1, eye: eye(-100, 300, 5200, -42, 36), ...mood({ flow: 1, sky: 1 }) },
   { scene: "home", at: 0, eye: "pair", ...mood({ pair: 1, loss: 0.55, right: 1 }) },
   { scene: "home", at: 1, eye: "pair", ...mood({ pair: 1, loss: 0.55, right: 1 }) },
@@ -48,7 +48,7 @@ export const STOPS: Stop[] = [
   { scene: "fix", at: 0, eye: eye(300, 700, 8600, -10, 46, -0.17), ...mood({ fix: 1, right: 1 }) },
   { scene: "fix", at: 1, eye: eye(300, 700, 7800, 8, 42, -0.17), ...mood({ fix: 1, right: 1 }) },
   { scene: "end", at: 0, eye: eye(30, -40, 900, -140, 22, 0, -0.1), phone: eye(30, -40, 1500, -140, 22, 0, -0.1), ...mood({ night: 0.16, loss: 0, top: 1 }) },
-  { scene: "end", at: 1, eye: eye(20, -30, 400, -112, 7, 0, -0.33), phone: eye(20, -30, 680, -112, 7, 0, -0.27), ...mood({ night: 0.16, loss: 0, top: 1 }) },
+  { scene: "end", at: 1, eye: eye(20, -20, 380, -134, 8, 0, -0.33), phone: eye(20, -20, 660, -134, 8, 0, -0.27), ...mood({ night: 0.16, loss: 0, top: 1 }) },
 ];
 /** These stay in place while the city moves behind them. The words of one fade out before the next ones fade in. */
 export const PINNED: SceneName[] = ["hero", "home", "clock", "next", "guess", "fix"];

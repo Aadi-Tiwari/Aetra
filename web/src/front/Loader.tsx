@@ -4,7 +4,7 @@ import { MOTION } from "../shared/motion.ts";
 import { useFact, useShow } from "./context.ts";
 
 /** What has arrived so far, in the order the files come in. */
-const LINES = ["", "2020 Census counts", "686 drives", "67,450 street pieces", "167,072 buildings", "60,000 trees", "the hospital"];
+const LINES = ["", "2020 Census counts", "686 drives", "67,450 street pieces", "170,000 buildings", "60,000 trees", "the hospital"];
 
 /** The name stretches while the city loads, then shrinks into the corner as the streets draw themselves. */
 export function Loader({ onDone }: { onDone: () => void }) {

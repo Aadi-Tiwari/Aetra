@@ -196,6 +196,11 @@ def photos(key):
 def houses(key, f, photo, spots, limit=170000):
     with np.load(CACHE / f"buildings_{key}.npz", allow_pickle=True) as d:
         geoms, height = shapely.from_wkb(d["wkb"]), d["height"]
+    guessed = ~np.isfinite(height)
+    roofs = CACHE / f"roofs_{key}.npz"
+    if roofs.exists():  # roofs.py measured the ones that were too tall or had no height
+        with np.load(roofs) as d:
+            height[d["index"]], guessed[d["index"]] = d["height"], ~d["measured"]
     parts = shapely.get_num_geometries(geoms)
     geoms = np.where(parts > 1, shapely.convex_hull(geoms), geoms)
     pts = f.xy(shapely.get_coordinates(geoms))
@@ -204,17 +209,16 @@ def houses(key, f, photo, spots, limit=170000):
     x, y = shapely.get_x(c), shapely.get_y(c)
     area = shapely.area(geoms)
     ok = (np.abs(x) < f.half) & (np.abs(y) < f.half) & (area > 28)
-    geoms, x, y, area, height = geoms[ok], x[ok], y[ok], area[ok], height[ok]
+    geoms, x, y, area, height, guessed = (a[ok] for a in (geoms, x, y, area, height, guessed))
     if key == "chicago":
         # The open data has no height for the closed hospital. Sale listings give about
         # 500,000 square feet, which over this footprint averages four floors.
         c = shapely.centroid(geoms)
         own = (np.hypot(shapely.get_x(c) - 64, shapely.get_y(c) + 51) < 25) & (area > 9000)
         assert own.sum() == 1
-        height = np.where(own, 16.0, height)
+        height, guessed = np.where(own, 16.0, height), guessed & ~own
     guess = np.where(area < 90, 3.2, np.where(area < 320, 5.6, 6.5))
-    guessed = ~np.isfinite(height)
-    height = np.where(guessed, guess, height).clip(2.6, 600)
+    height = np.where(np.isfinite(height), height, guess).clip(2.6, 600)
     r = np.hypot(x, y)
     near = r < f.core * 1.05
     # Outside the detailed middle, keep the buildings you could actually notice.
@@ -229,6 +233,8 @@ def houses(key, f, photo, spots, limit=170000):
     i, _ = tree.query_nearest(geoms, max_distance=70)
     hospital = np.zeros(len(geoms), bool)
     hospital[i] = area[i] > 1200
+    if key == "chicago":  # nothing says the building across the street belongs to MetroSouth
+        hospital &= (np.hypot(x, y) > 130) | (area > 9000)
     env = shapely.oriented_envelope(geoms)
     ring = shapely.get_coordinates(shapely.get_exterior_ring(env)).reshape(-1, 5, 2)
     e0, e1 = ring[:, 1] - ring[:, 0], ring[:, 2] - ring[:, 1]

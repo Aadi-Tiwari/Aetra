@@ -37,7 +37,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
 }`;
 const FRAGMENT = /* glsl */ `
-uniform float uNight, uRise, uCare, uLoss, uLossFront, uFocusOnly, uFar, uEdge, uReach, uFade; uniform vec3 uLossAt;
+uniform float uNight, uRise, uCare, uLoss, uLossFront, uFocusOnly, uFar, uEdge, uBrink, uReach, uFade; uniform vec3 uLossAt;
 uniform vec3 uNear, uAway, uLess, uMore, uGold;
 varying float vOpen, vAfter, vBack, vOwner, vSide, vDepth, vTouch, vSurge, vBig, vCore; varying vec2 vPlace;
 void main() {
@@ -55,7 +55,7 @@ void main() {
   /* Streets nobody asks about stay as they are in the photo. */
   float quiet = max(max(hit, gold), max(uCare * 0.78, vTouch));
   quiet *= mix(1.0, mix(0.14, 1.0, max(vOwner, hit)), uFocusOnly);
-  float haze = (1.0 - smoothstep(uFar * 0.45, uFar * 0.95, vDepth)) * (1.0 - smoothstep(0.80, 0.90, max(abs(vPlace.x), abs(vPlace.y)) / uEdge));
+  float haze = (1.0 - smoothstep(uFar * 0.45, uFar * 0.95, vDepth)) * (1.0 - smoothstep(uBrink, uBrink * 0.5 + 0.5, max(abs(vPlace.x), abs(vPlace.y)) / uEdge));
   float side = abs(vSide), soft = 1.2 * fwidth(vSide), core = 1.0 - smoothstep(max(0.0, vCore - soft), vCore, side);
   tone = mix(tone * 0.16, tone, core);
   float alpha = shown * haze * quiet * uFade * max(core, 0.62 * max(hit, gold) * (1.0 - smoothstep(max(vCore, 1.0 - soft), 1.0, side)));
@@ -100,7 +100,7 @@ export const streetUniforms = () => ({
   uLoss: { value: 0 }, uLossFront: { value: 60000 }, uLossAt: { value: new THREE.Vector3() },
   /** Where a new emergency center opens, and how far its effect has spread. */
   uHeal: { value: new THREE.Vector3(0, 0, -1000) },
-  uFade: { value: 1 }, uReach: { value: 20 }, uPixel: { value: 0.001 }, uMinPx: { value: 1.5 }, uFar: { value: 20000 }, uEdge: { value: 13000 },
+  uFade: { value: 1 }, uReach: { value: 20 }, uPixel: { value: 0.001 }, uMinPx: { value: 1.5 }, uFar: { value: 20000 }, uEdge: { value: 13000 }, uBrink: shared.uBrink,
   uNear: { value: new THREE.Color("#1e46f0") }, uAway: { value: new THREE.Color("#a9c1f5") }, uLess: { value: new THREE.Color("#ff5a24") }, uMore: { value: new THREE.Color("#ff2408") }, uGold: { value: new THREE.Color("#ffc46b").multiplyScalar(1.25) },
 });
 export type StreetUniforms = ReturnType<typeof streetUniforms>;

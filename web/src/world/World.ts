@@ -9,7 +9,7 @@ import { makeBuildings, makeOutlines } from "./buildings.ts";
 import { makeGround, makeTrees, readLand } from "./nature.ts";
 import { type Uniforms, shared } from "./shared.ts";
 import { Streets, streetUniforms } from "./streets.ts";
-import { reflection, setPhotos, setSurfaces } from "./surfaces.ts";
+import { photograph, reflection, setPhotos, setSurfaces } from "./surfaces.ts";
 
 /** Where the camera looks: a point on the map, then how far away, from which side and how steeply. */
 export interface Eye { x: number; y: number; distance: number; turn: number; tilt: number; shift: number; lift: number }
@@ -20,6 +20,8 @@ const LIGHT = {
   day: { sun: new THREE.Color("#fff1dc"), top: new THREE.Color("#c9dcff"), under: new THREE.Color("#b9ad98") },
   dusk: { sun: new THREE.Color("#c3d0f0"), top: new THREE.Color("#a9bfe6"), under: new THREE.Color("#7d7672") },
 };
+/** Half the width, in metres, of the photo that lies around one hospital. */
+const SPOT = 350;
 const SUN = new THREE.Vector3(-0.52, 0.42, 0.7).normalize();
 const { degToRad, lerp, smoothstep } = THREE.MathUtils;
 
@@ -54,6 +56,7 @@ export class World {
   private group: THREE.Group | null = null;
   private trees: THREE.Mesh[] = [];
   private textures: THREE.Texture[] = [];
+  private spot: THREE.Texture | null = null;
   private marks: Uniforms = { uHospitals: { value: 1 } };
   private lastShadow = "";
   private ray = new THREE.Raycaster();
@@ -149,7 +152,24 @@ export class World {
     this.dirty = true;
   }
 
+  /** Lays the sharpest photo over the blocks around a place. */
+  lay(image: HTMLImageElement, x: number, y: number, shown = 1) {
+    this.lift();
+    this.spot = photograph(image, this.renderer.capabilities.getMaxAnisotropy());
+    /* Sent to the graphics card now, so the first frame that shows it is not late. */
+    this.renderer.initTexture(this.spot);
+    shared.uSpot.value = this.spot;
+    shared.uSpotAt.value.set(x, y, SPOT, shown);
+    this.dirty = true;
+  }
+  lift() {
+    this.spot?.dispose();
+    shared.uSpot.value = this.spot = null;
+    shared.uSpotAt.value.w = 0;
+  }
+
   drop() {
+    this.lift();
     if (!this.group) return;
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
@@ -185,6 +205,8 @@ export class World {
     else c.clearViewOffset();
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
+    /* From far away the edge has to be hidden. Close up, the hospitals next to it have to be seen. */
+    shared.uBrink.value = lerp(0.965, 0.8, smoothstep(distance, 8000, 16000));
     this.fog.near = distance * 1.1;
     this.fog.far = distance * 2.6 + 2000;
     this.street.uFar.value = this.fog.far;

@@ -55,8 +55,8 @@ Open http://localhost:5190 for the front page. The tool for closing other hospit
 1. **Drive times.** Census street data gives the drive from every street corner to its four nearest emergency hospitals. Because the next three are already stored, the browser can close up to three and still show the exact answer.
 2. **Usual traffic.** Empty-road times are too short. In Chicago they are adjusted with two weeks of public rideshare trips: 2.8 minutes, plus 1.13 times the empty-road time.
 3. **People.** 2020 Census counts, placed at the population center of each census tract.
-4. **The 3D city.** 167,072 building shapes, 67,450 street pieces, water, terrain and trees, all from open data and drawn with three.js. The ground and roofs are aerial photos, sharpest in the blocks around the hospital. Walls, doors and windows are drawn by the graphics card from photos of brick, boards and concrete. Street colors are worked out there too, so a closure shows up right away.
-5. **The hospital.** MetroSouth, its ambulance and the cars are modeled with Python scripts in Blender. The hospital follows its real outline and [seven floors](https://www.loopnet.com/Listing/2310-York-St-Blue-Island-IL/33151784). Its walls, windows and signs are drawn in. Parked cars stand about where the aerial photo shows them.
+4. **The 3D city.** 170,000 building shapes, 67,450 street pieces, water, terrain and trees, all from open data and drawn with three.js. The ground and roofs are aerial photos, sharpest around each of the 64 hospitals, where you can zoom in until you see single cars and lane lines. The open data takes some building heights from the trees above them, so in Chicago and Houston they are checked against public laser scans. Walls, doors and windows are drawn by the graphics card from photos of brick, boards and concrete. Street colors are worked out there too, so a closure shows up right away.
+5. **The hospital.** MetroSouth, its ambulance and the cars are modeled with Python scripts in Blender. The hospital follows its real outline and [seven floors](https://www.loopnet.com/Listing/2310-York-St-Blue-Island-IL/33151784). Its walls, windows and signs are drawn in. The 2,722 parked cars stand where a 2025 aerial photo shows them. The hospital's own lots are nearly empty in that photo, taken more than five years after it closed.
 6. **The 686 cars.** Each one stands for 100 people. Homes are picked at random by population, and every car follows its real shortest route in usual traffic.
 
 The site is TypeScript and React, built with Vite. The scroll position sets the camera, the light and the streets, and GSAP moves everything a click sets off.
@@ -105,12 +105,13 @@ uv run --group geo python ../pipeline/geocode.py
 uv run --group geo python ../pipeline/state_lists.py
 uv run --group geo python ../pipeline/buildings.py
 uv run --group geo --with pillow python ../pipeline/layers.py
+uv run --group geo --with "laspy[lazrs]" python ../pipeline/roofs.py
 uv run --group geo --with pillow python ../pipeline/build.py
 uv run --group geo python ../pipeline/trip_chart.py
 uv run --with pyshp --with pillow python ../pipeline/cars.py
 uv run --with pillow python ../pipeline/surfaces.py
 uv run --with pillow python ../pipeline/photo.py
-uv run --with scipy --with pillow python ../pipeline/parked.py
+uv run --no-project --with ultralytics --with scipy python ../pipeline/parked.py
 uv run --with pillow python ../pipeline/photo.py chicago
 ```
 
@@ -132,7 +133,9 @@ node pack.mjs
 | Health centers and insurance | [HRSA](https://data.hrsa.gov/), [CDC PLACES](https://www.cdc.gov/places/) |
 | Buildings, water, place names | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
 | Terrain | Mapzen terrain tiles |
-| Aerial photos of the ground and roofs, tree positions, parked cars | USDA and USGS, [The National Map](https://apps.nationalmap.gov/) (public domain) |
+| Aerial photos of the ground and roofs, tree positions | USDA and USGS, [The National Map](https://apps.nationalmap.gov/) (public domain) |
+| The aerial photo around MetroSouth, parked cars | © Cook County, Illinois, [2025 aerial imagery](https://gis.cookcountyil.gov/imagery/rest/services/CookOrtho2025/ImageServer) |
+| Laser scans for building heights | USGS [3D Elevation Program](https://registry.opendata.aws/usgs-lidar/) (public domain) |
 | Close-up brick, boards, concrete, asphalt, grass and roofing, and the sky | [Poly Haven](https://polyhaven.com/license) (CC0) |
 | Fonts | Mona Sans on the site and Overpass on the hospital signs, SIL Open Font License |
 

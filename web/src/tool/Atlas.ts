@@ -2,7 +2,7 @@
 
 import type * as THREE from "three";
 import { gsap } from "../shared/gsap.ts";
-import { loadCity, loadMeta, loadSurfaces } from "../shared/load.ts";
+import { loadCity, loadMeta, loadSpot, loadSurfaces } from "../shared/load.ts";
 import { type City, hospitalsInView, indexOf, openCity, type Outcome, usual } from "../shared/model.ts";
 import { MOTION } from "../shared/motion.ts";
 import { sound } from "../shared/sound.ts";
@@ -12,6 +12,8 @@ import { World } from "../world/World.ts";
 import { type CityKey, START } from "./cities.ts";
 
 const NONE = -9, FAR = 32000;
+/** The camera is this close, in metres, before a hospital's own photo is worth loading. */
+const CLOSE = 3000;
 const time = (seconds: number) => (MOTION ? seconds : 0);
 const slots = (list: number[]) => [0, 1, 2].map((i) => list[i] ?? NONE) as [number, number, number];
 const narrow = () => innerWidth <= 820;
@@ -34,6 +36,8 @@ export class Atlas {
   private quiet = 0;
   /** Skies and surfaces are loaded once, for every city. */
   private dressed = false;
+  /** The hospital whose photo is on the ground, or on its way. */
+  private spot = "";
   private slow = 0;
   private counted = 0;
 
@@ -54,6 +58,8 @@ export class Atlas {
     this.closed = [];
     if (!world || !data) return true;
     if (surfaces) { world.dress(surfaces); this.dressed = true; }
+    this.spot = "";
+    gsap.killTweensOf(shared.uSpotAt.value);
     world.show(data);
     world.hospitals = 1;
     gsap.killTweensOf([world.eye, this.act]);
@@ -100,12 +106,29 @@ export class Atlas {
     ]);
   }
 
+  /** Swaps in the sharp photo of the hospital the camera has come down to. */
+  private async look() {
+    const { world, city, key } = this;
+    if (!world || !city || !key || world.eye.distance > CLOSE) return;
+    const { x, y } = world.eye, far = (h: { x: number; y: number }) => Math.hypot(h.x - x, h.y - y);
+    const here = city.hospitals.filter((h) => h.inside).sort((a, b) => far(a) - far(b))[0], now = city.hospitals.find((h) => h.id === this.spot);
+    /* It has to be clearly closer than the last one, so two neighbours do not take turns. */
+    if (!here || here.id === this.spot || far(here) > 900 || (now && far(here) > far(now) - 120)) return;
+    const wanted = this.spot = here.id, fade = (w: number) => gsap.to(shared.uSpotAt.value, { w, duration: time(0.4), ease: "power1.inOut" });
+    /* The city's wider photos stay on the ground if this one cannot be loaded. */
+    const [image] = await Promise.all([loadSpot(key, wanted, world.quality > 0.6).catch(() => null), fade(0)]);
+    if (!image || this.key !== key || this.spot !== wanted) return;
+    world.lay(image, here.x, here.y, 0);
+    fade(1);
+    this.quiet = 0;
+  }
+
   /* ---------- every frame ---------- */
 
   tick = (_: number, ms: number) => {
     const { world, act } = this;
     if (!world?.meta || document.hidden) return;
-    const busy = gsap.isTweening(act) || gsap.isTweening(world.eye);
+    const busy = gsap.isTweening(act) || gsap.isTweening(world.eye) || gsap.isTweening(shared.uSpotAt.value);
     if (busy) this.quiet = 0;
     /* Nothing moves by itself here, so a still map is not drawn again. */
     if (!busy && !world.dirty && ++this.quiet > 3) return;
@@ -119,6 +142,7 @@ export class Atlas {
     u.uLoss.value = act.loss;
     u.uLossFront.value = act.front;
     world.draw();
+    void this.look();
     this.labels.place(world, [...document.querySelectorAll("[data-words]")].map((el) => el.getBoundingClientRect()));
   };
 
@@ -163,7 +187,7 @@ export class Atlas {
         return;
       }
       if (e.buttons === 2 || e.shiftKey) { eye.turn -= dx * 0.25; eye.tilt = Math.min(80, Math.max(12, eye.tilt + dy * 0.2)); } else {
-        const a = (eye.turn * Math.PI) / 180, k = (eye.distance / world.height) * 0.55, limit = world.meta.half * 0.8;
+        const a = (eye.turn * Math.PI) / 180, k = (eye.distance / world.height) * 0.55, limit = world.meta.half * shared.uBrink.value;
         const right = -dx * k, up = (dy * k) / Math.max(0.35, Math.sin((eye.tilt * Math.PI) / 180));
         eye.x = Math.min(limit, Math.max(-limit, eye.x + right * Math.cos(a) - up * Math.sin(a)));
         eye.y = Math.min(limit, Math.max(-limit, eye.y + right * Math.sin(a) + up * Math.cos(a)));

@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { arrivedBy, type DrivesFile, lineFor, placeAt, usualMinutes } from "../shared/drives.ts";
 import { gsap } from "../shared/gsap.ts";
-import { binary, json, loadCity, loadClinics, loadSurfaces } from "../shared/load.ts";
+import { binary, json, loadCity, loadClinics, loadSpot, loadSurfaces } from "../shared/load.ts";
 import { type City, type Outcome, recovery, usual } from "../shared/model.ts";
 import { MOTION } from "../shared/motion.ts";
 import { clamp, ease, glide, mix, whole } from "../shared/numbers.ts";
@@ -88,7 +88,7 @@ export class Show {
   /** Loads the numbers, and the 3D world if there is a canvas to draw it on. */
   async open(canvas: HTMLCanvasElement | null, tags: HTMLElement, shade: HTMLElement, quality: number) {
     let done = 0;
-    const step = <T>(v: T) => { this.facts.set({ loaded: Math.min(1, ++done / (canvas ? 15 : 2)) }); return v; };
+    const step = <T>(v: T) => { this.facts.set({ loaded: Math.min(1, ++done / (canvas ? 16 : 2)) }); return v; };
     if (canvas) this.world = new World(canvas, quality);
     this.canvas = canvas;
     for (const el of shade.children) if (el instanceof HTMLElement) this.shade[el.className as "left"] = el;
@@ -102,10 +102,11 @@ export class Show {
   }
 
   private async build(world: World, step: (v?: unknown) => unknown) {
-    const { drives } = this, sharp = world.quality > 0.6, [data, surfaces, parked] = await Promise.all([loadCity("chicago", () => step(), sharp), loadSurfaces(sharp), binary("chicago/parked.bin")]);
+    const { drives } = this, sharp = world.quality > 0.6, [data, surfaces, parked, spot] = await Promise.all([loadCity("chicago", () => step(), sharp), loadSurfaces(sharp), binary("chicago/parked.bin"), loadSpot("chicago", "metrosouth-clear", sharp).then((image) => { step(); return image; })]);
     step();
     world.dress(surfaces);
-    world.show(data, (x, y, flag) => Math.hypot(x, y) < 130 && flag > 0);
+    world.show(data, (x, y, flag) => Math.hypot(x - 64, y + 51) < 40 && flag > 0);
+    world.lay(spot, 0, 0);
     const mark = this.mark = await loadLandmark(world.heightAt);
     step();
     const made = (plan: "open" | "closed", tone: string) => new Routes(drives, plan, world.heightAt, tone, world.street.uPixel, world.street.uFar);

@@ -9,6 +9,8 @@ export const shared = {
   uLand: { value: null as THREE.Texture | null },
   uHalf: { value: 1 },
   uUnit: { value: 0.5 },
+  /** Where the model starts to fade into the sky, as a share of the way to its edge. */
+  uBrink: { value: 0.8 },
   /** 0 is a clear day, 1 is night. */
   uNight: { value: 0 },
   /** How far from the middle the buildings have come out of the ground, in metres. */
@@ -22,6 +24,9 @@ export const shared = {
   /** Aerial photos, from the whole view to the blocks around the hospital, and how far each one reaches. */
   uWide: { value: null as THREE.Texture | null }, uCore: { value: null as THREE.Texture | null }, uNear: { value: null as THREE.Texture | null },
   uReaches: { value: new THREE.Vector3(1, 1, 1) },
+  /** The sharpest photo lies around one hospital at a time: its middle, its half-width, and how much of it shows. */
+  uSpot: { value: null as THREE.Texture | null },
+  uSpotAt: { value: new THREE.Vector4(0, 0, 1, 0) },
   /** Close-up brick, boards, concrete, asphalt, grass, shingles and gravel. */
   uDetail: { value: null as THREE.Texture | null },
   uLeaf: { value: null as THREE.Texture | null },
@@ -30,7 +35,7 @@ export const shared = {
 };
 
 export const LAND = /* glsl */ `
-uniform sampler2D uLand; uniform float uHalf, uUnit, uTime, uNight, uRise; uniform vec4 uWave, uPoint;
+uniform sampler2D uLand; uniform float uHalf, uUnit, uBrink, uTime, uNight, uRise; uniform vec4 uWave, uPoint;
 float land(vec2 p) { return texture2D(uLand, vec2(p.x, -p.y) / (2.0 * uHalf) + 0.5).r; }
 float hash(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
 /* Buildings overshoot a little and settle, closest to the middle first. */
@@ -44,13 +49,15 @@ float touched(vec2 at) { vec2 q = (at - uPoint.xy) / uPoint.w; return uPoint.z *
 
 /** The real ground seen from the air. `p` is metres east and north of the middle. */
 export const PHOTO = /* glsl */ `
-uniform sampler2D uWide, uCore, uNear; uniform vec3 uReaches;
+uniform sampler2D uWide, uCore, uNear, uSpot; uniform vec3 uReaches; uniform vec4 uSpotAt;
 float inside(vec2 p, float reach, float soft) { vec2 q = reach - abs(p); return smoothstep(0.0, soft, min(q.x, q.y)); }
 /* Softness above zero gives the general colour of a place without its small spots. */
 vec3 photo(vec2 p, float soft) {
   vec3 c = texture2D(uWide, p / (2.0 * uReaches.x) + 0.5).rgb;
   c = mix(c, texture2D(uCore, p / (2.0 * uReaches.y) + 0.5, soft * 0.4).rgb, inside(p, uReaches.y, 600.0));
-  return mix(c, texture2D(uNear, p / (2.0 * uReaches.z) + 0.5, soft).rgb, inside(p, uReaches.z, 110.0));
+  c = mix(c, texture2D(uNear, p / (2.0 * uReaches.z) + 0.5, soft).rgb, inside(p, uReaches.z, 110.0));
+  vec2 q = p - uSpotAt.xy;
+  return mix(c, texture2D(uSpot, q / (2.0 * uSpotAt.z) + 0.5, soft * 1.15).rgb, inside(q, uSpotAt.z, 80.0) * uSpotAt.w);
 }`;
 /** How much lighter or darker one spot of a surface is than the rest of it. */
 export const DETAIL = /* glsl */ `
@@ -76,7 +83,7 @@ export function patch<T extends THREE.Material>(material: T, { vertexHead = "", 
       .replace("#include <beginnormal_vertex>", normal ?? "#include <beginnormal_vertex>")
       .replace("#include <begin_vertex>", position ?? "#include <begin_vertex>")
       /* The model fades into the sky before its square edge can show. */
-      .replace("#include <fog_vertex>", "vFogDepth = -mvPosition.z + 60000.0 * pow(smoothstep(0.80, 1.0, max(abs(transformed.x), abs(transformed.z)) / uHalf), 2.0);");
+      .replace("#include <fog_vertex>", "vFogDepth = -mvPosition.z + 60000.0 * pow(smoothstep(uBrink, 1.0, max(abs(transformed.x), abs(transformed.z)) / uHalf), 2.0);");
     shader.fragmentShader = `uniform float uNight, uTime, uPaper;\n${fragmentHead}\n${shader.fragmentShader}`
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${cut}`)
       .replace("#include <color_fragment>", `${colour ?? "#include <color_fragment>"}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52 + 0.44 * sqrt(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)))), uPaper * 0.88);`)

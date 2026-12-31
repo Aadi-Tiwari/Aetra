@@ -40,6 +40,9 @@ export interface Surfaces { detail: HTMLImageElement; leaf: HTMLImageElement; da
 export const loadMeta = (key: string) => json<Meta>(`${key}/city.json`);
 export const loadClinics = (key: string) => binary(`${key}/clinics.bin.gz`);
 
+/** The sharpest photo there is of the blocks around one hospital. */
+export const loadSpot = (key: string, id: string, sharp: boolean) => picture(`data/${key}/spots/${id}${sharp ? "" : "-small"}.avif`, () => {});
+
 /** `sharp` asks for the full photos. Phones get smaller ones. */
 export async function loadCity(key: string, progress: (share: number) => void = () => {}, sharp = true): Promise<CityData> {
   let done = 0;
