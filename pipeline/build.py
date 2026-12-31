@@ -470,7 +470,8 @@ def main(key):
                 *[round(float(v), 1) for v in xy[n]],
                 *[None if not np.isfinite(v) else round(float(v), 2) for v in t4[:, t["node"]]],
                 *[int(v) for v in i4[:, t["node"]]],
-                p.get("locality", ""),
+                # The city of San Francisco is a whole county, and Overture lists it as one.
+                p.get("locality", "") or ("San Francisco" if t["id"].startswith("06075") else ""),
                 p.get("neighborhood") or p.get("macrohood") or "",
                 e.get("households"),
                 e.get("no_vehicle_share"),
