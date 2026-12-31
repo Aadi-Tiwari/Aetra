@@ -48,7 +48,7 @@ export function Hero({ shown }: { shown: boolean }) {
               ? "MetroSouth in Blue Island, Illinois closed in September 2019. Every red street is now farther from emergency care."
               : "Aetra maps how much longer the trip to an emergency room gets for each neighborhood, and puts it on one page for the public hearing."}</p>
             <p className="actions">
-              <LinkButton href={page("try.html")}>Try a hospital</LinkButton>
+              <LinkButton href={page("try.html")}>Check another hospital</LinkButton>
               {closed && <button type="button" className="plain" id="reopen" onClick={() => show.reopen()}>Open it again</button>}
             </p>
           </div>

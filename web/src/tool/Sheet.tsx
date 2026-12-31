@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Paper, type PaperDetails } from "../shared/Paper.tsx";
 import { Steps } from "../shared/Steps.tsx";
@@ -10,13 +10,13 @@ const NOTE = {
 };
 
 /** The hearing page in a window over the map, ready to fill in and print, with what to do with it beside it. It sits directly in the body, because printing hides everything else there. */
-export function Sheet({ details, onClose }: { details: PaperDetails; onClose: () => void }) {
+export function Sheet({ details, onClose }: { details: PaperDetails; onClose: (closed: PaperDetails) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   /* Another page can be asked for in the same moment this one closes, so it opens again for every new page. */
-  useEffect(() => { const d = dialog.current; if (!d) return; if (!d.open) d.showModal(); d.scrollTop = 0; }, [details]);
+  useLayoutEffect(() => { const d = dialog.current; if (!d) return; if (!d.open) d.showModal(); d.scrollTop = 0; }, [details]);
   useEffect(() => { const d = dialog.current; return () => d?.close(); }, []);
   return createPortal(
-    <dialog id="sheet" ref={dialog} aria-label="Hearing page" onClose={onClose}>
+    <dialog id="sheet" ref={dialog} aria-label="Hearing page" onClose={() => { /* The signal for the last page can arrive after the next one has opened. */ if (!dialog.current?.open) onClose(details); }}>
       <div className="sheet-bar">
         <button className="button" type="button" id="print" onClick={() => print()}>Print or save as PDF</button>
         <button className="plain" type="button" id="close-sheet" onClick={() => dialog.current?.close()}>Close</button>

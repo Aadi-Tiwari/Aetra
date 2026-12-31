@@ -41,7 +41,7 @@ export function Cities() {
   }, { scope: row });
   return (
     <section className="solid cities" data-scene="cities" id="towns" aria-labelledby="towns-title">
-      <div className="text"><Words id="towns-title">Five cities to try</Words><p>Pick a city, then close a hospital in it. You get the streets, the people and a page to print.</p></div>
+      <div className="text"><Words id="towns-title">Five cities to try</Words><p>Pick a city and close a hospital in it. You see who ends up farther from an emergency room, and get a page to print.</p></div>
       <ul ref={row} data-cursor="Drag, or click a city">
         {CITIES.map(([id, name]) => (
           <li key={id}>

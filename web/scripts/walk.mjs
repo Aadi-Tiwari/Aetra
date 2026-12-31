@@ -307,7 +307,7 @@ async function between() {
   assert.ok(!page.url().includes("try.html"), "dragging opened a city");
   await page.focus(".cities li:nth-child(3) a");
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => window.atlas?.key === "houston" && document.querySelector("#hospitals button"), null, { timeout: 45000 });
+  await page.waitForFunction(() => window.atlas?.key === "houston" && document.querySelector("#hospitals option"), null, { timeout: 45000 });
   done("to the hearing page, back, forward, and into Houston");
 }
 
@@ -350,23 +350,58 @@ async function tool(key, options = { viewport: { width: 1280, height: 720 }, red
   assert.equal(await page.evaluate(() => window.atlas.key), key);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the tool scrolls sideways");
   const drawn = async () => (await page.locator("canvas.world").screenshot()).toString("base64"), before = live ? await drawn() : "";
-  await page.click("#hospitals button:nth-child(1)");
-  const first = await page.textContent("h1");
-  assert.match((await page.getAttribute("h1", "aria-label")) ?? first, /^[\d,]+ people lose their closest emergency room$/);
+  const words = () => page.evaluate(() => { const h = document.querySelector(".ask h1"), s = document.querySelector("#hospitals"); return { title: h.getAttribute("aria-label") ?? h.textContent, name: s.selectedOptions[0].textContent, all: s.options.length, map: window.atlas.hospitals.length }; });
+  /* Everything someone needs has to be on the screen, clear of the header, with nothing over it. */
+  const reach = (list) => page.evaluate((list) => {
+    const box = document.querySelector(".ask").getBoundingClientRect(), top = document.querySelector(".top").getBoundingClientRect();
+    return box.top >= top.bottom - 1 && box.bottom <= innerHeight && list.every((q) => { const el = document.querySelector(q), b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el.contains(hit); });
+  }, list);
+  const start = await words();
+  assert.equal(start.title, "What if your hospital closed?");
+  assert.equal(start.all, start.map, "the picker misses a hospital");
+  await page.waitForTimeout(300);
+  assert.ok(await reach(["#hospitals", "#close"]), `${key}: the picker or the button is out of reach`);
+  /* Every hospital can be closed, and the page answers for each one with its own numbers. */
+  const seen = new Set();
+  for (const value of await page.$$eval("#hospitals option", (list) => list.map((o) => o.value))) {
+    await page.selectOption("#hospitals", value);
+    await page.click("#close");
+    await page.waitForSelector("#result");
+    const { title } = await words();
+    assert.match(title, /^[\d,]+ people lose their closest emergency room$/);
+    assert.match(await page.textContent("#result"), /average drive (goes from \d+ to \d+|stays at about \d+) minutes\./);
+    assert.ok(await reach(["#hospitals", "#tool-page", "#reopen"]), `${key}: the answer for hospital ${value} does not fit`);
+    seen.add(title);
+  }
+  assert.equal(seen.size, start.all, "two hospitals gave the same answer");
   if (live) { await page.waitForTimeout(400); assert.notEqual(await drawn(), before, "closing a hospital changed nothing on the map"); }
-  await page.click("#hospitals button:nth-child(2)");
-  await until(page, (n) => Number(document.querySelector("h1").textContent.replace(/\D/g, "")) > n, count(first), "closing two affecting more people");
+  /* A hospital's name on the map does the same as the picker. */
+  if (live && !options.isMobile) {
+    /* From the hospital with the closest neighbor, because some cities have few. */
+    const crowded = await page.evaluate(() => { const all = window.atlas.hospitals, gap = (h) => Math.min(...all.filter((o) => o !== h).map((o) => Math.hypot(o.x - h.x, o.y - h.y))); return String([...all].sort((a, b) => gap(a) - gap(b))[0].index); });
+    await page.selectOption("#hospitals", crowded);
+    const others = page.locator(".tag.pick:not(.off):not(.now)");
+    await page.waitForTimeout(500);
+    /* Up close there may be only one, so zoom out the way a visitor would. */
+    for (let i = 0; i < 6 && !(await others.count()); i++) { await page.click(".zoom button:last-child"); await page.waitForTimeout(450); }
+    assert.ok(await others.count(), `${key}: zooming out shows no other hospital`);
+    const name = await others.first().textContent();
+    await others.first().click();
+    assert.equal((await words()).name, name);
+    await page.click("#close");
+  }
   await page.click("#tool-page");
-  assert.match(await page.innerText("#paper h1"), /^If .+ and .+ close, /);
+  const { name } = await words();
+  assert.ok((await page.innerText("#paper h1")).startsWith(`If ${name} closes, `));
   assert.equal(await page.locator("#paper img").count(), live ? 1 : 0);
   assert.match(await page.textContent("#sheet .steps"), key === "chicago" ? /Springfield, IL 62761/ : /Ask your state health department/);
-  assert.match(await page.textContent("#sheet blockquote"), /^My name is .+If .+ and .+ close, [\d,]+ people lose their closest emergency room\./);
+  assert.match(await page.textContent("#sheet blockquote"), /^My name is .+If .+ closes, [\d,]+ people lose their closest emergency room\./);
   await onePage(page, key, live);
   await page.setViewportSize(options.viewport);
   await page.keyboard.press("Escape");
   await until(page, () => !document.querySelector("#sheet")?.open, null, "Escape closing the page to print");
   await page.click("#reopen");
-  await until(page, () => !document.querySelector("#result") && document.querySelector("h1").textContent.includes("Which hospital closes?"), null, "reopening all");
+  await until(page, () => !document.querySelector("#result") && document.querySelector("h1").textContent.includes("What if your hospital closed?"), null, "reopening all");
   if (key === "chicago" && live) {
     /* The picture for the page must leave the map as it was, and the map must move under the pointer. */
     const still = await drawn();

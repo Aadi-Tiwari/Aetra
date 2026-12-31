@@ -9,7 +9,7 @@ export function End() {
         <div className="words" data-words>
           <Words id="end-title">Is a hospital near you closing?</Words>
           <p>Illinois posts applications to close on its <a href="https://hfsrb.illinois.gov/">review board's site</a>. If your hospital is on one of these maps, close it here first and see what changes.</p>
-          <p className="actions"><LinkButton className="large" href={page("try.html")}>Try a hospital</LinkButton></p>
+          <p className="actions"><LinkButton className="large" href={page("try.html")}>Check another hospital</LinkButton></p>
         </div>
         {/* The map data and the county photo may only be used with their owners named here. The full list is in the README. */}
         <footer className="site-footer">

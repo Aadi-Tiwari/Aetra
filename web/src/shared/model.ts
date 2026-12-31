@@ -138,7 +138,9 @@ export const stillOver = (city: City, closed: number[], site: Site, m: number, o
 export function hospitalsInView(city: City, gone: number[] = []) {
   const people = new Map<number, number>();
   for (const t of city.tracts) {
-    const [owner] = closest(t, gone);
+    const [owner, minutes] = closest(t, gone);
+    /* A few tracts have no road route in the data, so nobody knows which hospital is their closest. */
+    if (minutes == null) continue;
     people.set(owner, (people.get(owner) ?? 0) + t.people);
   }
   return city.hospitals

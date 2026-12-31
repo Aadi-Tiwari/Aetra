@@ -1,4 +1,4 @@
-/* The map in the tool: five cities, any hospital, up to three closed. React owns the words and the numbers. */
+/* The map in the tool: five cities, and any hospital in them closed. React owns the words and the numbers. */
 
 import type * as THREE from "three";
 import { gsap } from "../shared/gsap.ts";
@@ -14,6 +14,10 @@ import { type CityKey, START } from "./cities.ts";
 const NONE = -9, FAR = 32000;
 /** The camera is this close, in metres, before a hospital's own photo is worth loading. */
 const CLOSE = 3000;
+/** Evening before a closure, night after it. */
+const DUSK = 0.62;
+/** How far the camera stands from the hospital in question, in metres. */
+const NEAR = 4600;
 const time = (seconds: number) => (MOTION ? seconds : 0);
 const slots = (list: number[]) => [0, 1, 2].map((i) => list[i] ?? NONE) as [number, number, number];
 const narrow = () => innerWidth <= 820;
@@ -24,9 +28,13 @@ export class Atlas {
   key: CityKey | null = null;
   city: City | null = null;
   closed: number[] = [];
+  /** The hospital the page asks about. */
+  chosen = -1;
   /** What the street under the pointer says. */
   onUnder: (text: string) => void = () => {};
   private onPick: (index: number) => void = () => {};
+  /** Hospitals on the map that are somebody's closest. */
+  get hospitals() { return this.city ? hospitalsInView(this.city, this.gone()).filter((h) => h.people) : []; }
   /** What a click on a hospital's name on the map does. */
   whenPicked(act: (index: number) => void) { this.onPick = act; }
   private act = { night: 0, loss: 0, front: 0, wave: 0, rise: FAR };
@@ -56,6 +64,8 @@ export class Atlas {
     if (this.key !== wanted) return false;
     this.city = openCity(meta);
     this.closed = [];
+    const { id, turn, tilt } = START[key];
+    this.chosen = indexOf(this.city, id);
     if (!world || !data) return true;
     if (surfaces) { world.dress(surfaces); this.dressed = true; }
     this.spot = "";
@@ -63,14 +73,24 @@ export class Atlas {
     world.show(data);
     world.hospitals = 1;
     gsap.killTweensOf([world.eye, this.act]);
-    Object.assign(this.act, { night: 0, loss: 0, front: 0, wave: 0, rise: MOTION ? 0 : FAR });
-    const start = START[key], to = { ...start, distance: start.distance * (narrow() ? 1.35 : 1), shift: narrow() ? 0 : 0.15, lift: narrow() ? 0.22 : 0 };
+    Object.assign(this.act, { night: DUSK, loss: 0, front: 0, wave: 0, rise: MOTION ? 0 : FAR });
+    const h = this.city.hospitals[this.chosen], to = { turn, tilt, x: h.x, y: h.y, distance: NEAR * (narrow() ? 1.25 : 1), shift: narrow() ? 0 : 0.16, lift: narrow() ? 0.2 : -0.06 };
     Object.assign(world.eye, to, MOTION ? { distance: to.distance * 1.5, turn: to.turn - 26 } : {});
     gsap.to(world.eye, { ...to, duration: time(3.4), ease: "expo.out" });
     gsap.to(this.act, { rise: FAR, duration: time(3.6), ease: "power2.in" });
     world.street.uBase.value.set(...slots(this.gone()));
     this.tag();
     return true;
+  }
+
+  /** Flies to a hospital. */
+  choose(index: number) {
+    const { world, city } = this;
+    this.chosen = index;
+    if (this.closed.length) this.close([]); else this.tag();
+    if (!world || !city) return;
+    const h = city.hospitals[index];
+    gsap.to(world.eye, { x: h.x, y: h.y, distance: NEAR * (narrow() ? 1.25 : 1), duration: time(1.8), ease: "power3.inOut", overwrite: true });
   }
 
   close(list: number[], last?: number) {
@@ -80,7 +100,7 @@ export class Atlas {
     if (!world || !city) return;
     world.street.uNow.value.set(...slots([...this.gone(), ...list]));
     gsap.killTweensOf(act, "night,loss,front,wave");
-    if (!list.length) { gsap.to(act, { night: 0, loss: 0, wave: 0, duration: time(0.9), ease: "power2.inOut" }); sound.rise(); return; }
+    if (!list.length) { gsap.to(act, { night: DUSK, loss: 0, wave: 0, duration: time(0.9), ease: "power2.inOut" }); sound.rise(); return; }
     gsap.to(act, { night: 1, duration: time(1.6), ease: "power2.inOut" });
     if (last === undefined) return;
     const h = city.hospitals[last];
@@ -90,7 +110,7 @@ export class Atlas {
     gsap.to(act, { loss: 1, duration: time(0.4) });
     gsap.fromTo(act, { front: 0 }, { front: FAR, duration: time(5.5), ease: "power2.in" });
     gsap.fromTo(act, { wave: 0 }, { wave: 1, duration: time(3), ease: "power1.out" });
-    gsap.to(world.eye, { x: h.x, y: h.y, distance: Math.min(world.eye.distance, 8600), duration: time(2), ease: "power3.inOut", overwrite: true });
+    gsap.to(world.eye, { x: h.x, y: h.y, distance: 8600, duration: time(2.4), ease: "power3.inOut", overwrite: true });
   }
 
   private tag() {
@@ -98,9 +118,9 @@ export class Atlas {
     if (!city) return;
     this.quiet = 0;
     this.labels.set([
-      ...hospitalsInView(city, this.gone()).filter((h) => h.people).map((h): Tag => {
-        const shut = closed.includes(h.index);
-        return { id: h.id, x: h.x, y: h.y, up: 20, title: h.name, note: shut ? "Closed" : "", kind: shut ? "pick shut" : "pick", rank: shut ? 9 : 4, pick: () => this.onPick(h.index) };
+      ...this.hospitals.map((h): Tag => {
+        const shut = closed.includes(h.index), now = !shut && h.index === this.chosen;
+        return { id: h.id, x: h.x, y: h.y, up: 20, title: h.name, note: shut ? "Closed" : "", kind: shut ? "pick shut" : now ? "pick now" : "pick", rank: shut || now ? 9 : 4, pick: () => this.onPick(h.index) };
       }),
       ...city.labels.filter((p) => !BIG.includes(p.name) && !p.name.includes("Community Board")).slice(0, 40).map((p): Tag => ({ id: `p-${p.name}`, x: p.x, y: p.y, title: p.name, kind: "place", rank: 1 })),
     ]);
@@ -138,7 +158,7 @@ export class Atlas {
     shared.uRise.value = act.rise;
     shared.uWave.value.set(this.at.x, this.at.y, act.wave * 9000, act.wave > 0 && act.wave < 1 ? (1 - act.wave) ** 1.5 : 0);
     world.moving = act.rise < FAR * 0.8 || (act.wave > 0 && act.wave < 0.7);
-    u.uCare.value = (1 - act.night);
+    u.uCare.value = 0;
     u.uLoss.value = act.loss;
     u.uLossFront.value = act.front;
     world.draw();

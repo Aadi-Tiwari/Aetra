@@ -56,7 +56,7 @@ export function Top({ shown }: { shown: boolean }) {
         <button type="button" className="menu-button" onClick={() => setOpen(false)}>Close</button>
         <ul>
           {PLACES.map(([name, id, text]) => <li key={id}><a href={`#${id}`} aria-current={scene === name ? "true" : undefined} onPointerEnter={() => peek(name)} onFocus={() => peek(name)} onClick={(e) => go(e, id)}>{name === "hero" && closed ? "See it close" : text}</a></li>)}
-          <li><a href={page("try.html")}>Try a hospital</a></li>
+          <li><a href={page("try.html")}>Check another hospital</a></li>
         </ul>
       </dialog>
     </header>
