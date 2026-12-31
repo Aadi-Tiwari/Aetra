@@ -60,8 +60,6 @@ This one is not settled. The closure is called temporary, and Illinois [limits t
 
 ## What you can do on the site
 
-The site also has maps of San Francisco, Houston, Fresno and New York City, where you can close up to three hospitals at once.
-
 The front page is one 3D city that you move through by scrolling. Along the way you can:
 
 - hold a button to close the hospital
@@ -75,7 +73,11 @@ The front page is one 3D city that you move through by scrolling. Along the way 
 
 ![The same streets at night after the hospital closed, in red](docs/metrosouth.webp)
 
-The printed page looks like this:
+The [second page](https://aetra-five.vercel.app/try.html) asks what would happen if your hospital closed. Pick any hospital on maps of Chicago's South Side, San Francisco, Houston, Fresno and New York City, close it, and the streets that end up farther from an emergency room turn red.
+
+![St. Joseph Medical Center in Houston closed: 331,940 people lose their closest emergency room, and their average drive goes from 7 to 10 minutes](docs/tool.webp)
+
+Every one of those hospitals has a page to print for a hearing. It looks like this:
 
 <img src="docs/hearing-page.webp" alt="One-page hearing sheet for MetroSouth" width="420" />
 
@@ -149,6 +151,7 @@ npm test
 - Whether the next hospital has room.
 - Usual traffic outside Chicago. The other four cities show empty-road times.
 - Every emergency room. Chicago leaves out some hospitals across the Indiana line. Houston counts full-service general hospitals, not the many small standalone emergency rooms in Texas.
+- Eight census tracts, five around Houston and three in New York, have no road route in the map data. Their 32,288 people are left out.
 
 ## Rebuild the map files
 
