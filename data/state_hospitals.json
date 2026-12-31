@@ -1,0 +1,464 @@
+[
+ {
+  "id": "ny1164",
+  "name": "BronxCare Hospital Center",
+  "lat": 40.831772,
+  "lon": -73.903656,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1165",
+  "name": "Jacobi Medical Center",
+  "lat": 40.857388,
+  "lon": -73.846741,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1168",
+  "name": "Montefiore Medical Center-Wakefield Hospital",
+  "lat": 40.894569,
+  "lon": -73.86142,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1169",
+  "name": "Montefiore Medical Center - Henry & Lucy Moses Div",
+  "lat": 40.87987,
+  "lon": -73.8799,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1172",
+  "name": "Lincoln Medical & Mental Health Center",
+  "lat": 40.817661,
+  "lon": -73.92421,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1176",
+  "name": "SBH Health System",
+  "lat": 40.853909,
+  "lon": -73.891014,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1178",
+  "name": "BronxCare Hospital Center",
+  "lat": 40.843609,
+  "lon": -73.911545,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1185",
+  "name": "Montefiore Medical Center - Montefiore Westchester Square",
+  "lat": 40.840431,
+  "lon": -73.848244,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1186",
+  "name": "North Central Bronx Hospital",
+  "lat": 40.880512,
+  "lon": -73.881538,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1286",
+  "name": "Brookdale Hospital Medical Center",
+  "lat": 40.655066,
+  "lon": -73.912579,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1288",
+  "name": "Brooklyn Hospital Center - Downtown Campus",
+  "lat": 40.689842,
+  "lon": -73.977455,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1293",
+  "name": "Maimonides Midwood Community Hospital",
+  "lat": 40.613419,
+  "lon": -73.948967,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1294",
+  "name": "South Brooklyn Health",
+  "lat": 40.58662,
+  "lon": -73.965797,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1301",
+  "name": "Kings County Hospital Center",
+  "lat": 40.655823,
+  "lon": -73.944099,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1304",
+  "name": "NYU Langone Hospital-Brooklyn",
+  "lat": 40.646591,
+  "lon": -74.020439,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1305",
+  "name": "Maimonides Medical Center",
+  "lat": 40.639423,
+  "lon": -73.99839,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1306",
+  "name": "NewYork-Presbyterian Brooklyn Methodist Hospital",
+  "lat": 40.668087,
+  "lon": -73.978905,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1309",
+  "name": "Interfaith Medical Center",
+  "lat": 40.67794,
+  "lon": -73.937515,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1320",
+  "name": "University Hospital of Brooklyn",
+  "lat": 40.654518,
+  "lon": -73.945045,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1324",
+  "name": "Mount Sinai Brooklyn",
+  "lat": 40.617954,
+  "lon": -73.94323,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1437",
+  "name": "New York-Presbyterian/Lower Manhattan Hospital",
+  "lat": 40.710426,
+  "lon": -74.005486,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1438",
+  "name": "Bellevue Hospital Center",
+  "lat": 40.739605,
+  "lon": -73.976509,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1445",
+  "name": "Harlem Hospital Center",
+  "lat": 40.81435,
+  "lon": -73.940506,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1450",
+  "name": "Lenox Hill Hospital",
+  "lat": 40.773907,
+  "lon": -73.960632,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1454",
+  "name": "Metropolitan Hospital Center",
+  "lat": 40.784775,
+  "lon": -73.94368,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1456",
+  "name": "Mount Sinai Hospital",
+  "lat": 40.790482,
+  "lon": -73.953766,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1458",
+  "name": "New York-Presbyterian Hospital - New York Weill Cornell Center",
+  "lat": 40.76408,
+  "lon": -73.954926,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1463",
+  "name": "NYU Langone Hospitals",
+  "lat": 40.742874,
+  "lon": -73.974159,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1464",
+  "name": "New York-Presbyterian Hospital - Columbia Presbyterian Center",
+  "lat": 40.84131,
+  "lon": -73.94065,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1466",
+  "name": "Mount Sinai West",
+  "lat": 40.770092,
+  "lon": -73.987785,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1469",
+  "name": "Mount Sinai Morningside",
+  "lat": 40.805912,
+  "lon": -73.961639,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1626",
+  "name": "Elmhurst Hospital Center",
+  "lat": 40.74432,
+  "lon": -73.885719,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1628",
+  "name": "Flushing Hospital Medical Center",
+  "lat": 40.755531,
+  "lon": -73.815475,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1629",
+  "name": "Jamaica Hospital Medical Center",
+  "lat": 40.701412,
+  "lon": -73.816299,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1630",
+  "name": "Long Island Jewish Medical Center",
+  "lat": 40.75467,
+  "lon": -73.70664,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1633",
+  "name": "Queens Hospital Center",
+  "lat": 40.71722,
+  "lon": -73.803581,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1635",
+  "name": "St Johns Episcopal Hospital So Shore",
+  "lat": 40.598637,
+  "lon": -73.752769,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1637",
+  "name": "NewYork-Presbyterian/Queens",
+  "lat": 40.747517,
+  "lon": -73.826035,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1638",
+  "name": "Long Island Jewish Forest Hills",
+  "lat": 40.728745,
+  "lon": -73.851036,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1639",
+  "name": "Mount Sinai Hospital - Mount Sinai Hospital of Queens",
+  "lat": 40.768269,
+  "lon": -73.924461,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1692",
+  "name": "Woodhull Medical & Mental Health Center",
+  "lat": 40.700535,
+  "lon": -73.941711,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1737",
+  "name": "Staten Island University Hospital Prince's Bay",
+  "lat": 40.516773,
+  "lon": -74.196808,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1738",
+  "name": "Richmond University Medical Center",
+  "lat": 40.635807,
+  "lon": -74.106674,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1740",
+  "name": "Staten Island University Hosp-North",
+  "lat": 40.58453,
+  "lon": -74.08561,
+  "region": "nyc"
+ },
+ {
+  "id": "ny3058",
+  "name": "Montefiore Med Center - Jack D Weiler Hosp of A Einstein College Div",
+  "lat": 40.849575,
+  "lon": -73.845055,
+  "region": "nyc"
+ },
+ {
+  "id": "ny3975",
+  "name": "New York-Presbyterian Hospital - Allen Hospital",
+  "lat": 40.872475,
+  "lon": -73.912773,
+  "region": "nyc"
+ },
+ {
+  "id": "ny9700",
+  "name": "Northwell Greenwich Village Hospital",
+  "lat": 40.737576,
+  "lon": -74.000488,
+  "region": "nyc"
+ },
+ {
+  "id": "ny9753",
+  "name": "NYU Langone Hospital - Joseph S. and Diane H. Steinberg Ambulatory Care Center",
+  "lat": 40.69093,
+  "lon": -73.99751,
+  "region": "nyc"
+ },
+ {
+  "id": "ny15518",
+  "name": "Maimonides Health Bay Ridge Emergency Department",
+  "lat": 40.61514,
+  "lon": -74.02283,
+  "region": "nyc"
+ },
+ {
+  "id": "ca106380857",
+  "name": "KAISER FOUNDATION HOSPITAL - SAN FRANCISCO",
+  "lat": 37.7826471,
+  "lon": -122.4432378,
+  "region": "sf"
+ },
+ {
+  "id": "ca106380933",
+  "name": "CALIFORNIA PACIFIC MEDICAL CENTER - DAVIES CAMPUS HOSPITAL",
+  "lat": 37.768222,
+  "lon": -122.4345926,
+  "region": "sf"
+ },
+ {
+  "id": "ca106380939",
+  "name": "PRISCILLA CHAN & MARK ZUCKERBERG SAN FRANCISCO GENERAL HOSPITAL & TRAUMA CENTER",
+  "lat": 37.7555919,
+  "lon": -122.405629,
+  "region": "sf"
+ },
+ {
+  "id": "ca106380960",
+  "name": "UCSF HEALTH HYDE HOSPITAL",
+  "lat": 37.7893799,
+  "lon": -122.4167294,
+  "region": "sf"
+ },
+ {
+  "id": "ca106380965",
+  "name": "UCSF HEALTH - ST. MARY'S HOSPITAL",
+  "lat": 37.7740749,
+  "lon": -122.4538893,
+  "region": "sf"
+ },
+ {
+  "id": "ca106381154",
+  "name": "UCSF MEDICAL CENTER",
+  "lat": 37.7634772,
+  "lon": -122.4573479,
+  "region": "sf"
+ },
+ {
+  "id": "ca106382715",
+  "name": "CHINESE HOSPITAL",
+  "lat": 37.7955406,
+  "lon": -122.4091299,
+  "region": "sf"
+ },
+ {
+  "id": "ca106384176",
+  "name": "CALIFORNIA PACIFIC MEDICAL CENTER - VAN NESS CAMPUS",
+  "lat": 37.7860406,
+  "lon": -122.4227467,
+  "region": "sf"
+ },
+ {
+  "id": "ca106384200",
+  "name": "UCSF MEDICAL CENTER AT MISSION BAY",
+  "lat": 37.7655312,
+  "lon": -122.389913,
+  "region": "sf"
+ },
+ {
+  "id": "ca106384202",
+  "name": "CALIFORNIA PACIFIC MEDICAL CENTER - MISSION BERNAL CAMPUS",
+  "lat": 37.7478141,
+  "lon": -122.42152,
+  "region": "sf"
+ },
+ {
+  "id": "ca106100005",
+  "name": "CLOVIS COMMUNITY MEDICAL CENTER",
+  "lat": 36.8378031,
+  "lon": -119.6609408,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106100697",
+  "name": "COALINGA REGIONAL MEDICAL CENTER",
+  "lat": 36.1519675,
+  "lon": -120.3409955,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106100717",
+  "name": "COMMUNITY REGIONAL MEDICAL CENTER-FRESNO",
+  "lat": 36.7426302,
+  "lon": -119.7847479,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106100793",
+  "name": "ADVENTIST HEALTH SELMA",
+  "lat": 36.5673321,
+  "lon": -119.597979,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106100797",
+  "name": "ADVENTIST HEALTH REEDLEY",
+  "lat": 36.6081792,
+  "lon": -119.4531164,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106100899",
+  "name": "ST. AGNES MEDICAL CENTER",
+  "lat": 36.8342377,
+  "lon": -119.763776,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106104062",
+  "name": "KAISER FOUNDATION HOSPITAL - FRESNO",
+  "lat": 36.8424331,
+  "lon": -119.780467,
+  "region": "fresno"
+ }
+]

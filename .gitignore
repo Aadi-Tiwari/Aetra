@@ -1,0 +1,48 @@
+# Installed packages and builds
+node_modules/
+dist/
+models/out/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Downloads and caches the pipeline makes again
+backend/data_local/
+backend/geo_cache/
+backend/*.zip
+backend/tiger/
+data/*.txt
+data/*.log
+
+# Keys and private files
+.env*
+*.key
+.claude/
+CLAUDE.md
+AGENTS.md
+
+# Earlier prototype, not part of this version
+/frontend/
+/art/
+/concepts/
+
+# Drafts that stay on this computer
+/submission/
+backend/*
+!backend/access.py
+!backend/engine.py
+!backend/overture.py
+!backend/prepare.py
+!backend/ride_check.py
+!backend/ride_check.json
+!backend/travel_check.py
+!backend/centers.json
+!backend/hospitals.json
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/.gitignore
+!backend/chicago.npz
+!backend/sf.npz
+!backend/houston.npz
+!backend/fresno.npz
+!backend/nyc.npz

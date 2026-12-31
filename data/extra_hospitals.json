@@ -1,0 +1,126 @@
+[
+ {
+  "id": "metrosouth",
+  "name": "METROSOUTH MEDICAL CENTER",
+  "address": "12935 S GREGORY ST",
+  "city": "BLUE ISLAND",
+  "state": "IL",
+  "zip": "60406",
+  "region": "chicago",
+  "lat": 41.658681671629,
+  "lon": -87.678214518583,
+  "matched": "12935 GREGORY ST, BLUE ISLAND, IL, 60406"
+ },
+ {
+  "id": "south-suburban",
+  "name": "ADVOCATE SOUTH SUBURBAN HOSPITAL",
+  "address": "17800 S KEDZIE AVE",
+  "city": "HAZEL CREST",
+  "state": "IL",
+  "zip": "60429",
+  "region": "chicago",
+  "lat": 41.565653498136,
+  "lon": -87.694403341624,
+  "matched": "17800 KEDZIE AVE, HAZEL CREST, IL, 60429"
+ },
+ {
+  "id": "140062",
+  "name": "PALOS COMMUNITY HOSPITAL",
+  "address": "12251 SOUTH 80TH AVENUE",
+  "city": "PALOS HEIGHTS",
+  "state": "IL",
+  "zip": "60463",
+  "region": "chicago",
+  "lat": 41.66909,
+  "lon": -87.81287,
+  "matched": "manual"
+ },
+ {
+  "id": "450617",
+  "name": "HCA HOUSTON HEALTHCARE CLEAR LAKE",
+  "address": "500 W MEDICAL CENTER BLVD",
+  "city": "WEBSTER",
+  "state": "TX",
+  "zip": "77598",
+  "region": "houston",
+  "lat": 29.5410145,
+  "lon": -95.1278911,
+  "matched": "manual"
+ },
+ {
+  "id": "450820",
+  "name": "HOUSTON METHODIST SUGARLAND HOSPITAL",
+  "address": "16655 SOUTHWEST FREEWAY",
+  "city": "SUGAR LAND",
+  "state": "TX",
+  "zip": "77479",
+  "region": "houston",
+  "lat": 29.5896185,
+  "lon": -95.6303337,
+  "matched": "manual"
+ },
+ {
+  "id": "670122",
+  "name": "HOUSTON METHODIST THE WOODLANDS HOSPITAL",
+  "address": "17201 INTERSTATE 45 SOUTH",
+  "city": "THE WOODLANDS",
+  "state": "TX",
+  "zip": "77385",
+  "region": "houston",
+  "lat": 30.2055971,
+  "lon": -95.452096,
+  "matched": "manual"
+ },
+ {
+  "id": "670342",
+  "name": "HOUSTON METHODIST CYPRESS HOSPITAL",
+  "address": "24500 NORTHWEST FWY",
+  "city": "CYPRESS",
+  "state": "TX",
+  "zip": "77429",
+  "region": "houston",
+  "lat": 29.9621086,
+  "lon": -95.6825207,
+  "matched": "manual"
+ },
+ {
+  "id": "lbj",
+  "name": "LYNDON B. JOHNSON HOSPITAL",
+  "region": "houston",
+  "lat": 29.8116507,
+  "lon": -95.3130613,
+  "matched": "manual"
+ },
+ {
+  "id": "mh-southwest",
+  "name": "MEMORIAL HERMANN SOUTHWEST HOSPITAL",
+  "region": "houston",
+  "lat": 29.6938465,
+  "lon": -95.5224822,
+  "matched": "manual"
+ },
+ {
+  "id": "mh-southeast",
+  "name": "MEMORIAL HERMANN SOUTHEAST HOSPITAL",
+  "region": "houston",
+  "lat": 29.5828183,
+  "lon": -95.2073307,
+  "matched": "manual"
+ },
+ {
+  "id": "mh-cypress",
+  "name": "MEMORIAL HERMANN CYPRESS HOSPITAL",
+  "region": "houston",
+  "lat": 29.9868588,
+  "lon": -95.7325558,
+  "matched": "manual"
+ },
+ {
+  "id": "hca-north-cypress",
+  "name": "HCA HOUSTON HEALTHCARE NORTH CYPRESS",
+  "region": "houston",
+  "lat": 29.9266589,
+  "lon": -95.6316425,
+  "matched": "manual"
+ }
+]

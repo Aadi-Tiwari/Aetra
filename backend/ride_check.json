@@ -1,0 +1,42 @@
+{
+  "source": "https://data.cityofchicago.org/Transportation/Transportation-Network-Providers-Trips-2025-/6dvr-xwnh",
+  "community_areas": [
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75
+  ],
+  "fit_weeks": [
+    "2026-01-05",
+    "2026-01-12"
+  ],
+  "test_weeks": [
+    "2026-02-02",
+    "2026-02-09"
+  ],
+  "fit_pairs": 1547,
+  "fit_trips": 20257,
+  "test_pairs": 1919,
+  "test_trips": 26194,
+  "start_minutes": 2.7930229058499987,
+  "minutes_per_clear_minute": 1.1331065736839132,
+  "mean_observed_minutes": 12.219491438787914,
+  "clear_road_error_minutes": 4.115179692462218,
+  "usual_traffic_error_minutes": 1.937926113673274,
+  "usual_traffic_bias_minutes": -0.10139594667702131,
+  "share_within_3_minutes": 0.79833246482543
+}

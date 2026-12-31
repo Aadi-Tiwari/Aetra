@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.zip
+*.part
+*.csv
+*.npz
+*.pt
+hospitals.json
+.gpu/
+centers.json
+sf_streets.json
+geo_cache/
+taxi-*.json
+data_local/
+*.sqlite*
+
+# Needed to rebuild the map files
+!hospitals.json
+!centers.json
+!chicago.npz
+!sf.npz
+!houston.npz
+!fresno.npz
+!nyc.npz
