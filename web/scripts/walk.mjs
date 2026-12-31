@@ -39,7 +39,7 @@ async function facts(page) {
   assert.equal((await page.textContent("h1")).trim(), "See who loses when a hospital closes");
   const text = await page.evaluate(() => document.querySelector("main").textContent);
   for (const f of ["1.9 minutes", "80% of routes", "three minutes", "92%"]) assert.ok(text.includes(f), `${f} missing`);
-  assert.ok((await page.textContent("footer")).includes("modeled in Blender"));
+  assert.match(await page.textContent("footer"), /© OpenStreetMap contributors.*© Cook County/, "the credits the licenses ask for");
   assert.equal(await page.locator("video").count(), 0, "no films");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "the page scrolls sideways");
   for (const link of await page.$$eval("a[href*='#']", (all) => all.filter((a) => a.host === location.host && a.pathname === location.pathname).map((a) => a.hash))) assert.ok(await page.$(link), `${link} goes nowhere`);

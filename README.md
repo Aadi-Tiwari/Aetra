@@ -106,6 +106,9 @@ uv run --group geo python ../pipeline/state_lists.py
 uv run --group geo python ../pipeline/buildings.py
 uv run --group geo --with pillow python ../pipeline/layers.py
 uv run --group geo --with "laspy[lazrs]" python ../pipeline/roofs.py
+uv run --group geo python ../pipeline/records.py chicago
+uv run --group geo python ../pipeline/records.py nyc
+uv run --group geo python ../pipeline/records.py sf
 uv run --group geo --with pillow python ../pipeline/build.py
 uv run --group geo python ../pipeline/trip_chart.py
 uv run --with pyshp --with pillow python ../pipeline/cars.py
@@ -128,7 +131,8 @@ node pack.mjs
 |---|---|
 | MetroSouth closure file, drive-time table, hearing transcript | [Illinois Health Facilities and Services Review Board, E-024-19](https://hfsrb.illinois.gov/project.metrosouth-medical-center--blue-island--e-024-19.html) |
 | Streets, people, car ownership | US Census Bureau: TIGER/Line 2025, 2020 Census, American Community Survey 2020 to 2024 |
-| Rideshare trips | [City of Chicago](https://data.cityofchicago.org/d/6dvr-xwnh) |
+| The vote, and the order to stay open | [Chicago Sun-Times, October 22, 2019](https://chicago.suntimes.com/business/2019/10/22/20926803/metrosouth-medical-center-close-quorum-health-blue-island-chicago) |
+| Rideshare trips, January and February 2026 | [City of Chicago](https://data.cityofchicago.org/d/6dvr-xwnh) |
 | Hospitals | Medicare hospital list (November 2026), [New York](https://health.data.ny.gov/d/vn5v-hh5r), [California](https://data.chhs.ca.gov/dataset/licensed-healthcare-facility-listing) and [Texas](https://www.dshs.texas.gov/dshs-ems-trauma-systems/trauma-system-development/texas-trauma-facilities) state lists |
 | Health centers and insurance | [HRSA](https://data.hrsa.gov/), [CDC PLACES](https://www.cdc.gov/places/) |
 | Buildings, water, place names | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
@@ -136,7 +140,8 @@ node pack.mjs
 | Aerial photos of the ground and roofs, tree positions | USDA and USGS, [The National Map](https://apps.nationalmap.gov/) (public domain) |
 | The aerial photo around MetroSouth, parked cars | © Cook County, Illinois, [2025 aerial imagery](https://gis.cookcountyil.gov/imagery/rest/services/CookOrtho2025/ImageServer) |
 | Laser scans for building heights | USGS [3D Elevation Program](https://registry.opendata.aws/usgs-lidar/) (public domain) |
-| Close-up brick, boards, concrete, asphalt, grass and roofing, and the sky | [Poly Haven](https://polyhaven.com/license) (CC0) |
+| Wall material, use and year of each building | Cook County Assessor: [homes](https://datacatalog.cookcountyil.gov/d/x54s-btds) and [parcels](https://datacatalog.cookcountyil.gov/d/pabr-t5kh). Use and year only: [New York City PLUTO](https://data.cityofnewyork.us/d/64uk-42ks), [San Francisco property tax rolls](https://data.sf.gov/d/wv5m-vpq2) |
+| Close-up brick, boards, stone, metal, plaster, concrete, asphalt, grass and roofing, and the sky | [Poly Haven](https://polyhaven.com/license) (CC0) |
 | Fonts | Mona Sans on the site and Overpass on the hospital signs, SIL Open Font License |
 
-Open data has no pictures of walls from the street, so wall colors, doors and windows in the 3D map are drawn in. The packed map files contain OpenStreetMap and Overture data, so the Open Database License applies to them.
+Around Chicago, county records say whether a home is brick, wood or stucco. In Chicago, New York and San Francisco records also say what most buildings are used for and when they were built, and that decides the kind of windows. Open data has no pictures of walls from the street, so colors, doors, windows and shop signs in the 3D map are drawn in. In Houston and Fresno the material is a guess too. The packed map files contain OpenStreetMap and Overture data, so the Open Database License applies to them.
