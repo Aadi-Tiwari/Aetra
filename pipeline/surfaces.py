@@ -26,6 +26,10 @@ LAYERS = (
     ("leafy_grass", 0, 0.95),
     ("grey_roof_01", 0, 0.9),
     ("tarred_gravel", 0, 1.0),
+    ("mixed_brick_wall", 0, 0.45),
+    ("corrugated_iron_02", 0, 1.1),
+    ("white_sandstone_blocks_02", 0, 1.0),
+    ("grey_plaster_02", 0, 1.3),
 )
 SKIES = {"day": "kloofendal_48d_partly_cloudy_puresky", "dusk": "qwantani_moonrise_puresky"}
 

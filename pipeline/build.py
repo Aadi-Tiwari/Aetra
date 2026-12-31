@@ -26,6 +26,7 @@ from engine import Region  # noqa: E402
 from frame import VIEWS, Frame  # noqa: E402
 from names import pretty  # noqa: E402
 from prepare import REGIONS  # noqa: E402
+from records import BRIDGE, CONCRETE, looks  # noqa: E402
 
 CACHE = ROOT / "backend" / "geo_cache"
 OUT = ROOT / "web" / "public" / "data"
@@ -193,9 +194,9 @@ def photos(key):
     }
 
 
-def houses(key, f, photo, spots, limit=170000):
+def houses(key, f, spots, limit=170000):
     with np.load(CACHE / f"buildings_{key}.npz", allow_pickle=True) as d:
-        geoms, height = shapely.from_wkb(d["wkb"]), d["height"]
+        geoms, height, bridge = shapely.from_wkb(d["wkb"]), d["height"], d["subtype"] == "transportation"
     guessed = ~np.isfinite(height)
     roofs = CACHE / f"roofs_{key}.npz"
     if roofs.exists():  # roofs.py measured the ones that were too tall or had no height
@@ -209,7 +210,7 @@ def houses(key, f, photo, spots, limit=170000):
     x, y = shapely.get_x(c), shapely.get_y(c)
     area = shapely.area(geoms)
     ok = (np.abs(x) < f.half) & (np.abs(y) < f.half) & (area > 28)
-    geoms, x, y, area, height, guessed = (a[ok] for a in (geoms, x, y, area, height, guessed))
+    geoms, x, y, area, height, guessed, bridge = (a[ok] for a in (geoms, x, y, area, height, guessed, bridge))
     if key == "chicago":
         # The open data has no height for the closed hospital. Sale listings give about
         # 500,000 square feet, which over this footprint averages four floors.
@@ -225,8 +226,8 @@ def houses(key, f, photo, spots, limit=170000):
     score = np.log(area * height) - np.maximum(0, r - f.core) / 1600
     score = np.where(near & (area > 60), score + 100, score)
     order = np.argsort(-score, kind="stable")[:limit]
-    geoms, x, y, area, height, guessed = (
-        a[order] for a in (geoms, x, y, area, height, guessed)
+    geoms, x, y, area, height, guessed, bridge = (
+        a[order] for a in (geoms, x, y, area, height, guessed, bridge)
     )
     # Mark the hospital's own buildings so the page can pick them out.
     tree = shapely.STRtree(shapely.points(spots))
@@ -249,12 +250,11 @@ def houses(key, f, photo, spots, limit=170000):
     # Shrink the box a little when the footprint does not fill it, so area stays right.
     k = np.sqrt(np.clip(fill, 0.55, 1))
     gable = (area < 330) & (height < 11) & (d < 14) & (w / np.maximum(d, 1) < 3.2)
-    small = np.where(np.hypot(x, y) < f.core * 0.98, 1, 0).astype(bool)
-    colour = np.where(
-        small[:, None],
-        sample(photo["core"], f.core, x, y),
-        sample(photo["wide"], f.half, x, y),
-    )
+    look = looks(key, geoms, area)
+    # The map data lists bridge towers as buildings. They are the narrow, very tall transport shapes, and get no windows.
+    bridge &= (height > 60) & (area < 700)
+    look[bridge] = CONCRETE, BRIDGE, 0
+    print(key, "bridge towers", int(bridge.sum()))
     box = np.zeros(
         len(x),
         dtype=[
@@ -262,7 +262,7 @@ def houses(key, f, photo, spots, limit=170000):
             ("s", "<u2", 3),
             ("a", "u1"),
             ("kind", "u1"),
-            ("c", "u1", 3),
+            ("look", "u1", 3),
             ("flag", "u1"),
         ],
     )
@@ -270,7 +270,7 @@ def houses(key, f, photo, spots, limit=170000):
     box["s"] = np.round(np.c_[w * k, d * k, height] * 10).clip(1, 65000)
     box["a"] = np.round(angle / np.pi * 255)
     box["kind"] = np.where(gable, 1, 0)
-    box["c"] = colour.clip(0, 255)
+    box["look"] = look
     box["flag"] = guessed + 2 * hospital
     shaped_i = np.where(shaped)[0][:14000]
     rings = []
@@ -278,7 +278,7 @@ def houses(key, f, photo, spots, limit=170000):
         g = shapely.simplify(geoms[i], 1.2)
         holes = [h for h in g.interiors if shapely.Polygon(h).area > 120]
         loops = [np.asarray(h.coords)[:-1] for h in [g.exterior, *holes]]
-        head = [len(loops), int(height[i] * 10), *colour[i].astype(int), int(hospital[i])]
+        head = [len(loops), int(height[i] * 10), *look[i].astype(int), int(hospital[i])]
         rings += [np.array(head, "<i2"), np.array([len(q) for q in loops], "<i2")]
         rings += [np.round(q / UNIT).astype("<i2").ravel() for q in loops]
     keep = np.ones(len(x), bool)
@@ -423,7 +423,7 @@ def main(key):
     mask.save(OUT / key / "water.png", optimize=True)
     core_water = np.asarray(raster(lakes, f, f.core, photo["core"].shape[0]))
     spots = f.xy([[h["lon"], h["lat"]] for h in hs])
-    box, blob, guessed = houses(key, f, photo, spots)
+    box, blob, guessed = houses(key, f, spots)
     sizes["boxes"] = write(key, "boxes", box)
     sizes["outlines"] = write(key, "outlines", blob)
     # Keep trees off roofs, water and roads.

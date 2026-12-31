@@ -27,7 +27,7 @@ export const shared = {
   /** The sharpest photo lies around one hospital at a time: its middle, its half-width, and how much of it shows. */
   uSpot: { value: null as THREE.Texture | null },
   uSpotAt: { value: new THREE.Vector4(0, 0, 1, 0) },
-  /** Close-up brick, boards, concrete, asphalt, grass, shingles and gravel. */
+  /** Close-up brick, boards, concrete, asphalt, grass, shingles, gravel, mixed brick, sheet metal, stone blocks and old plaster. */
   uDetail: { value: null as THREE.Texture | null },
   uLeaf: { value: null as THREE.Texture | null },
   /** 1 is a pale map for the printed page, where only the streets carry colour. */
@@ -51,6 +51,8 @@ float touched(vec2 at) { vec2 q = (at - uPoint.xy) / uPoint.w; return uPoint.z *
 export const PHOTO = /* glsl */ `
 uniform sampler2D uWide, uCore, uNear, uSpot; uniform vec3 uReaches; uniform vec4 uSpotAt;
 float inside(vec2 p, float reach, float soft) { vec2 q = reach - abs(p); return smoothstep(0.0, soft, min(q.x, q.y)); }
+/* 1 where a photo is sharp enough to show what stands on a roof. */
+float sharp(vec2 p) { return max(inside(p, min(uReaches.z, 700.0), 110.0) * step(uReaches.z, 701.0), inside(p - uSpotAt.xy, uSpotAt.z, 80.0) * uSpotAt.w); }
 /* Softness above zero gives the general colour of a place without its small spots. */
 vec3 photo(vec2 p, float soft) {
   vec3 c = texture2D(uWide, p / (2.0 * uReaches.x) + 0.5).rgb;
@@ -62,7 +64,7 @@ vec3 photo(vec2 p, float soft) {
 /** How much lighter or darker one spot of a surface is than the rest of it. */
 export const DETAIL = /* glsl */ `
 uniform sampler2DArray uDetail;
-const float BRICK = 0.0, BOARDS = 1.0, CONCRETE = 2.0, ASPHALT = 3.0, GRASS = 4.0, SHINGLE = 5.0, GRAVEL = 6.0;
+const float BRICK = 0.0, BOARDS = 1.0, CONCRETE = 2.0, ASPHALT = 3.0, GRASS = 4.0, SHINGLE = 5.0, GRAVEL = 6.0, MIXED = 7.0, METAL = 8.0, BLOCKS = 9.0, PLASTER = 10.0;
 vec3 grain(float layer, vec2 at) { return texture(uDetail, vec3(at, layer)).rgb * 2.0; }
 float bright(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }`;
 /* Tilts the surface by how fast `relief`, a height in metres, changes across the screen. */

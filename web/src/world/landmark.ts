@@ -18,10 +18,10 @@ const FLAT = "varying vec2 vAt;", PLACE = "#include <begin_vertex>\n vAt = uv;";
 
 function looks(): Record<string, THREE.Material> {
   /* The model carries its own tints; these add the material. Its flat maps are in metres. */
-  const made = (colour: string, layer: string, metres: number, depth: number, options: THREE.MeshStandardMaterialParameters = {}, strength = 1) =>
+  const made = (colour: string, layer: string, metres: number, depth: number, options: THREE.MeshStandardMaterialParameters = {}, strength = 1, wear = 0.2) =>
     patch(new THREE.MeshStandardMaterial({ color: colour, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, ...options }), {
       vertexHead: FLAT, position: PLACE, fragmentHead: `${FLAT} float relief; ${DETAIL}`, bumpy: true,
-      colour: `#include <color_fragment>\n vec3 g = mix(vec3(1.0), grain(${layer}, vAt / ${metres.toFixed(2)}), ${strength.toFixed(2)}); diffuseColor.rgb *= g * (0.88 + 0.12 * bright(grain(CONCRETE, vAt / 14.0))); relief = bright(g) * ${depth.toFixed(4)};`,
+      colour: `#include <color_fragment>\n vec3 g = mix(vec3(1.0), grain(${layer}, vAt / ${metres.toFixed(2)}), ${strength.toFixed(2)}); diffuseColor.rgb *= g * (1.0 + ${wear.toFixed(2)} * (bright(grain(PLASTER, vAt / 21.0)) + 1.3 * bright(grain(CONCRETE, vec2(vAt.x / 8.0, vAt.y / 47.0))) - 2.3)); relief = bright(g) * ${depth.toFixed(4)};`,
     });
   const plain = (colour: string, options: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: colour, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, ...options });
   const lit = (colour: string, amount: string) => patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), {
@@ -34,13 +34,13 @@ function looks(): Record<string, THREE.Material> {
     /* Blinds hang to a different height in each window. Each floor goes dark from the top down, room by room. */
     colour: `float room = fract(vRoom.x * 7.31); up = clamp(fract(vRoom.y) / 0.98, 0.0, 1.0);
       gone = smoothstep(0.0, 0.05, uShut * 9.4 - (6.0 - floor(vRoom.y)) - vRoom.x * 1.6 - 0.2);
-      blind = smoothstep(0.0, 0.012, up - 1.0 + 0.72 * room * step(0.28, fract(vRoom.x * 13.7)));
-      diffuseColor.rgb = mix(mix(${tone("#1a242c")}, ${tone("#4c6172")}, up * up), ${tone("#c9c5b8")} * (0.86 + 0.14 * step(0.5, fract(up * 26.0))), blind);`,
+      blind = smoothstep(0.0, 0.012, up - 1.0 + 0.72 * room * step(0.5, fract(vRoom.x * 13.7)));
+      diffuseColor.rgb = mix(mix(${tone("#141b20")}, ${tone("#6a8092")}, up * up * (0.2 + 0.8 * fract(vRoom.x * 23.1 + floor(vRoom.y) * 0.37))) * (1.0 - 0.45 * smoothstep(0.86, 0.94, up)), ${tone("#c9c5b8")} * (0.86 + 0.14 * step(0.5, fract(up * 26.0))), blind);`,
     rough: "roughnessFactor = mix(roughnessFactor, 0.7, blind);",
     glow: "totalEmissiveRadiance += mix(vec3(1.0, 0.72, 0.42), vec3(1.0, 0.88, 0.68), room) * (1.0 - gone) * step(vRoom.x, 0.86) * (0.35 + 0.4 * room + 0.25 * up) * mix(1.0, 0.7, blind) * mix(0.16, 1.1, uNight);",
   });
   return {
-    brick: made("#ad8a70", "BRICK", 2.5, 0.01), stone: made("#f2ece0", "CONCRETE", 5, 0.004, {}, 0.6), gravel: made("#cfc8bc", "GRAVEL", 3.4, 0.01, { roughness: 1 }), trim: plain("#ffffff"), metal: made("#ffffff", "CONCRETE", 6, 0.001, { roughness: 0.45, metalness: 0.4 }, 0.4),
+    brick: made("#a98f7e", "BRICK", 2.5, 0.01, {}, 1, 0.3), stone: made("#f2ece0", "CONCRETE", 5, 0.004, {}, 0.6), gravel: made("#cfc8bc", "GRAVEL", 3.4, 0.01, { roughness: 1 }), trim: plain("#ffffff"), metal: made("#ffffff", "CONCRETE", 6, 0.001, { roughness: 0.45, metalness: 0.4 }, 0.4),
     dark: plain("#ffffff", { roughness: 0.8 }), ward, tire: plain("#1c1e20", { roughness: 0.95, vertexColors: false }), chrome: plain("#ffffff", { roughness: 0.25, metalness: 0.75 }), car_glass: plain("#ffffff", { roughness: 0.05, metalness: 0.4 }),
     paint: plain("#ffffff", { roughness: 0.3 }), decal: plain("#ffffff", { roughness: 0.4 }), sign_yellow: plain("#f0b72a", { vertexColors: false }),
     name: lit("#ffffff", "mix(0.15, 1.6, uNight)"), er_red: lit("#d8261a", "mix(0.25, 1.6, uNight)"), er_white: lit("#ffffff", "0.6"), canopy_light: lit("#fff1d0", "mix(0.5, 3.0, uNight)"),

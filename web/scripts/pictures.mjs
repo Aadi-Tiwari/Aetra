@@ -24,6 +24,9 @@ async function save(page, file, source, quality = 0.8) {
 const shot = async (page) => `data:image/png;base64,${(await page.screenshot()).toString("base64")}`;
 const bare = (page) => page.addStyleTag({ content: ".page, .tags, .shade, .loader { visibility: hidden !important; } .page * { visibility: hidden !important; } .world { visibility: visible !important; }" });
 
+/* The site lowers its resolution when frames are slow. Pictures always need the full one. */
+const full = (page, world) => page.evaluate((path) => { new Function(`${path}.simplify = () => {}`)(); }, world);
+
 /* name, part of the page, how far through it, what to do there, seconds to wait */
 const VIEWS = [
   ["open", "hero", 0, "", 2.5], ["closed", "hero", 0, "show.close()", 7], ["home", "home", 0.5, "", 9], ["clock-open", "clock", 0.5, "show.setPlan('open')", 2.5],
@@ -34,6 +37,7 @@ async function front(viewport, deviceScaleFactor, suffix, views) {
   await page.goto(`${base}?motion=full&quality=1`);
   await page.waitForFunction("window.ready", null, { timeout: 40000 });
   await bare(page);
+  await full(page, "window.show.world");
   for (const [name, scene, at, act, wait] of views) {
     await page.evaluate(([scene, at]) => scrollTo(0, window.show.place(scene, at)), [scene, at]);
     await page.waitForTimeout(300);
@@ -48,6 +52,7 @@ async function city(key, hospital, eye) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 1500 } });
   await page.goto(`${base}try.html?motion=full&quality=1#${key}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 60000 });
+  await full(page, "window.atlas.world");
   await page.waitForTimeout(3800);
   await bare(page);
   await page.evaluate(({ hospital }) => {

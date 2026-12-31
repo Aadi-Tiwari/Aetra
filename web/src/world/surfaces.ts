@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { CityData, Surfaces } from "../shared/load.ts";
 import { shared } from "./shared.ts";
 
-const LAYERS = 7;
+const LAYERS = 11;
 
 /** One tall picture, cut into a stack of repeating tiles. */
 function stack(image: HTMLImageElement, anisotropy: number) {
