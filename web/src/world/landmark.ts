@@ -24,9 +24,10 @@ function looks(): Record<string, THREE.Material> {
       colour: `#include <color_fragment>\n vec3 g = mix(vec3(1.0), grain(${layer}, vAt / ${metres.toFixed(2)}), ${strength.toFixed(2)}); diffuseColor.rgb *= g * (1.0 + ${wear.toFixed(2)} * (bright(grain(PLASTER, vAt / 21.0)) + 1.3 * bright(grain(CONCRETE, vec2(vAt.x / 8.0, vAt.y / 47.0))) - 2.3)); relief = bright(g) * ${depth.toFixed(4)};`,
     });
   const plain = (colour: string, options: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: colour, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, ...options });
-  const lit = (colour: string, amount: string) => patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), {
+  /* The hospital's own lights go out with it. The ambulance keeps its lights. */
+  const lit = (colour: string, amount: string, on = "1.0 - smoothstep(0.05, 0.14, uShut)") => patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), {
     fragmentHead: "uniform float uShut;", uniforms: landmark,
-    colour: `float on = 1.0 - smoothstep(0.05, 0.14, uShut); diffuseColor.rgb = ${tone(colour)} * mix(0.35, 1.0, on);`, glow: `totalEmissiveRadiance += ${tone(colour)} * on * (${amount});`,
+    colour: `float on = ${on}; diffuseColor.rgb = ${tone(colour)} * mix(0.35, 1.0, on);`, glow: `totalEmissiveRadiance += ${tone(colour)} * on * (${amount});`,
   });
   const ward = patch(new THREE.MeshStandardMaterial({ roughness: 0.06, metalness: 0.1, envMapIntensity: 2.2 }), {
     vertexHead: "varying vec2 vRoom;", position: "#include <begin_vertex>\n vRoom = vec2(uv.x, 1.0 - uv.y);",
@@ -44,7 +45,7 @@ function looks(): Record<string, THREE.Material> {
     dark: plain("#ffffff", { roughness: 0.8 }), ward, tire: plain("#1c1e20", { roughness: 0.95, vertexColors: false }), chrome: plain("#ffffff", { roughness: 0.25, metalness: 0.75 }), car_glass: plain("#ffffff", { roughness: 0.05, metalness: 0.4 }),
     paint: plain("#ffffff", { roughness: 0.3 }), decal: plain("#ffffff", { roughness: 0.4 }), sign_yellow: plain("#f0b72a", { vertexColors: false }),
     name: lit("#ffffff", "mix(0.15, 1.6, uNight)"), er_red: lit("#d8261a", "mix(0.25, 1.6, uNight)"), er_white: lit("#ffffff", "0.6"), canopy_light: lit("#fff1d0", "mix(0.5, 3.0, uNight)"),
-    light_white: lit("#fff7e6", "0.8"), light_red: lit("#ff3a20", "0.6"), beacon: lit("#ff3a20", "1.2 + 1.2 * sin(uTime * 9.0)"),
+    light_white: lit("#fff7e6", "0.8", "1.0"), light_red: lit("#ff3a20", "0.6", "1.0"), beacon: lit("#ff3a20", "1.6 + 1.6 * sin(uTime * 9.0)", "1.0"),
   };
 }
 

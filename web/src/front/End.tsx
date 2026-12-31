@@ -13,6 +13,7 @@ export function End() {
         </div>
         {/* The map data and the county photo may only be used with their owners named here. The full list is in the README. */}
         <footer className="site-footer">
+          <p className="call"><strong>In an emergency, call 911.</strong> Aetra shows drive times for public meetings. It does not give medical advice.</p>
           <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a>. Aerial photo © Cook County, Illinois. <a href="https://github.com/Aadi-Tiwari/Aetra#data-and-credits">All sources</a></p>
         </footer>
       </div>

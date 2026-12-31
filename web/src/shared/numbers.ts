@@ -1,5 +1,7 @@
 export const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 export const hundreds = (n: number) => (Math.round(n / 100) * 100).toLocaleString("en-US");
+/** For estimates, which are never exact to the person. */
+export const about = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10).toLocaleString("en-US");
 export const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 export const ease = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a));

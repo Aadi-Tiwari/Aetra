@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "../shared/gsap.ts";
 import { MOTION, page } from "../shared/motion.ts";
+import { Sign } from "../ui/Sign.tsx";
 import { Sound } from "../ui/Sound.tsx";
 import { useFact, useShow } from "./context.ts";
 import type { SceneName } from "./shots.ts";
 import { useLenis } from "./useLenis.ts";
 
 const PLACES: [SceneName, string, string][] = [
-  ["hero", "top", "Close the hospital"], ["home", "home", "One home"], ["clock", "clock", "Everyone at once"], ["next", "next", "Where they go"],
-  ["guess", "report", "The state's report"], ["fix", "fix", "Bring care back"], ["hearing", "hearing", "The hearing page"], ["checks", "checks", "How it was checked"],
+  ["hero", "top", "Close the hospital"], ["care", "care", "Why minutes matter"], ["home", "home", "One home"], ["clock", "clock", "Everyone at once"], ["next", "next", "Where they go"],
+  ["guess", "report", "The state's report"], ["fix", "fix", "Bring care back"], ["hearing", "hearing", "The hearing page"], ["checks", "checks", "How it was checked"], ["act", "act", "What you can do"],
 ];
 
 /** The name, the sound switch and a menu that shows each part of the city while you choose. */
@@ -34,7 +35,7 @@ export function Top({ shown }: { shown: boolean }) {
     return () => { d.close(); smooth?.start(); show.peekAt(null); };
   }, [open, show, lenis]);
 
-  const peek = (scene: SceneName) => { show.peekAt(scene === "hearing" || scene === "checks" ? null : scene); };
+  const peek = (scene: SceneName) => { show.peekAt(scene === "hearing" || scene === "checks" || scene === "act" ? null : scene); };
   const go = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     setOpen(false);
@@ -46,7 +47,7 @@ export function Top({ shown }: { shown: boolean }) {
   };
   return (
     <header className={`top${shown ? " shown" : ""}${solid ? " solid-top" : ""}${solid && away ? " away" : ""}`}>
-      <a className="name" href={page("")} data-words>Aetra</a>
+      <a className="name" href={page("")} data-words><Sign /><span>Aetra</span></a>
       <nav aria-label="Main" data-words>
         <Sound />
         <button type="button" className="menu-button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}>Menu</button>

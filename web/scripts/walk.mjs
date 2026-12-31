@@ -31,12 +31,12 @@ async function go(page, scene, at = 0.5) {
 /** The drives file, counted here on its own, so the page is not checked against itself. */
 const drives = JSON.parse(readFileSync(new URL("../public/data/drives.json", import.meta.url), "utf8"));
 
-const SCENES = ["hero", "home", "clock", "next", "guess", "fix", "hearing", "checks", "cities", "limits", "end"];
-const HEADS = { hero: "68,556 people lost their closest emergency room", home: "One home, two drives", clock: "Everyone leaves at once", next: "Three hospitals took 92% of them", guess: "The state's report said 12 minutes", fix: "Turn the lights back on", hearing: "Bring one page to the hearing", checks: "Checked against 26,194 real trips", cities: "Five cities to try", limits: "What it can't tell you", end: "Is a hospital near you closing?" };
-const ON_THE_CITY = ["home", "clock", "next", "guess", "fix", "end"];
+const SCENES = ["hero", "care", "home", "clock", "next", "guess", "fix", "hearing", "checks", "again", "act", "cities", "limits", "end"];
+const HEADS = { hero: "68,556 people lost their closest emergency room", care: "Why minutes matter", home: "One home, two trips to the ER", clock: "Everyone leaves at once", next: "Three hospitals took 92% of them", guess: "The state's report said 12 minutes", fix: "Bring emergency care back", hearing: "Bring one page to the hearing", checks: "Checked against 26,194 real trips", again: "It happened again in March 2026", act: "What you can do about it", cities: "Five cities to try", limits: "What it can't tell you", end: "Is a hospital near you closing?" };
+const ON_THE_CITY = ["care", "home", "clock", "next", "guess", "fix", "end"];
 
 async function facts(page) {
-  assert.equal((await page.textContent("h1")).trim(), "See who loses when a hospital closes");
+  assert.equal((await page.textContent("h1")).trim(), "See who loses emergency care when a hospital closes");
   const text = await page.evaluate(() => document.querySelector("main").textContent);
   for (const f of ["1.9 minutes", "80% of routes", "three minutes", "92%"]) assert.ok(text.includes(f), `${f} missing`);
   assert.match(await page.textContent("footer"), /© OpenStreetMap contributors.*© Cook County/, "the credits the licenses ask for");
@@ -84,18 +84,43 @@ async function everyScene(page, live) {
       for (const [what, box] of [["heading", await head.boundingBox()], ["words", await page.locator(`[data-scene=${scene}] ${scene === "next" ? ".piles" : ".words"}`).boundingBox()]])
         assert.ok(box && box.x >= -1 && box.y >= 0 && box.x + box.width <= size.width + 1 && box.y + box.height <= size.height + 1, `${scene}: the ${what} is cut off, ${JSON.stringify(box)}`);
     }
-    const dark = scene === "checks" || ["hero", "home", "clock", "next", "guess", "fix"].includes(scene);
+    const dark = scene === "checks" || ["hero", "care", "home", "clock", "next", "guess", "fix"].includes(scene);
     if (live) await until(page, (d) => window.show.facts.now.dark === d, dark, `${scene} being ${dark ? "dark" : "light"}`);
     if (live && ON_THE_CITY.includes(scene)) seen.add((await page.locator("canvas.world").screenshot()).toString("base64").slice(2000, 9000));
   }
   if (live) assert.ok(seen.size >= 6, `the city looks the same in different parts, ${seen.size} views`);
 }
 
+/** The four kinds of patients: the counts come from the city file, and scrolling opens one after the other. */
+async function care(page) {
+  const city = JSON.parse(readFileSync(new URL("../public/data/chicago/city.json", import.meta.url), "utf8")), col = (n) => city.tract_columns.indexOf(n), metro = city.hospitals.findIndex((h) => h.id === "metrosouth");
+  const lost = city.tracts.filter((t) => t[col("h1")] === metro), sum = (n) => (Math.round(lost.reduce((s, t) => s + t[col(n)], 0) / 100) * 100).toLocaleString("en-US");
+  await go(page, "care", 0.1);
+  assert.deepEqual(await page.$$eval(".patients b", (all) => all.map((b) => b.textContent)), [sum("heart"), sum("stroke"), "1,399", sum("no_ride")]);
+  for (const [i, words] of ["1.6 more deaths per 100", "297 stroke patients", "closed its own maternity ward", "28 to 40 minutes"].entries()) {
+    await go(page, "care", (i + 0.5) / 4);
+    await until(page, (i) => window.show.facts.now.step === i, i, `patient ${i} opening`);
+    assert.ok((await page.textContent(".patients .open div")).includes(words));
+  }
+  const both = drives.bus.filter((b) => b[0] !== null && b[1] !== null), mean = (k) => Math.round(both.reduce((s, b) => s + b[k], 0) / both.length);
+  assert.deepEqual([mean(0), mean(1)], [28, 40]);
+  await page.click(".patients li:nth-child(1) button");
+  await until(page, () => window.show.facts.now.step === 0, null, "a click opening the first patient");
+  /* The click glides there, and a jump during that would be undone. */
+  await page.waitForTimeout(1200);
+}
+
 async function race(page, live) {
   await go(page, "home");
   const now = () => page.evaluate(() => window.show.facts.now.home), first = await now();
   assert.ok(first.after > first.before, "the drive after closing must be longer");
-  const finished = (h) => until(page, (h) => [...document.querySelectorAll(".lane b")].map((b) => Number(b.textContent)).join() === h, [h.before, h.after].map(Math.round).join(), "the race finishing at both times");
+  /* The times stand there from the start. The bars end where the minutes say, and the trip without a car comes from the file. */
+  const finished = async (h) => {
+    await until(page, ([before, after]) => { const [a, b] = [...document.querySelectorAll(".lane i")].map((i) => i.getBoundingClientRect().right - i.parentElement.getBoundingClientRect().left), w = document.querySelector(".lane > div").offsetWidth; return Math.abs(a / w - before / after) < 0.01 && Math.abs(b / w - 1) < 0.01; }, [h.before, h.after], "the race finishing at both times");
+    assert.deepEqual(await page.$$eval(".lane b", (all) => all.map((b) => Number(b.textContent))), [h.before, h.after].map(Math.round));
+    const [, bus] = drives.bus[h.id], ride = await page.textContent(".ride");
+    assert.ok(ride.includes(bus === null ? "no weekday bus" : `${bus} minutes`), ride);
+  };
   await finished(first);
   await page.click("#another");
   const second = await now();
@@ -148,12 +173,30 @@ async function guess(page) {
   assert.equal(await fact(page, "route"), 4);
 }
 
+/** How many people still lose ten minutes or more, and how much time comes back. One health center is too far away to help with the ten minutes. */
 async function clinics(page) {
   await go(page, "fix");
-  for (const [i, share] of [93, 86, 33, 31, 12].entries()) {
+  if (await fact(page, "clinic") === null) assert.match(await page.textContent(".told"), /^9,193people lost 10 minutes or more\./);
+  for (const [i, [share, still]] of [[93, "0"], [86, "0"], [33, "0"], [31, "0"], [12, "9,193"]].entries()) {
     await page.click(`.sites button:nth-child(${i + 1})`);
-    assert.ok((await page.textContent(".told")).startsWith(`${share}% of the lost time comes back.`));
+    assert.equal(await page.textContent(".told b"), still);
+    const told = await page.textContent(".told span");
+    assert.ok(told.includes(`${share}% of the lost time comes back.`) && told.includes(still === "0" ? "down from 9,193" : "still lose 10 minutes"), told);
   }
+}
+
+/** What to do next: the visitor's own sentence is in the words to say, and the button copies all of them. */
+async function act(page) {
+  await page.fill("#own", "My son has asthma.");
+  await go(page, "act", 0.4);
+  const said = await page.$$eval(".act blockquote p", (all) => all.map((p) => p.textContent));
+  for (const f of ["My son has asthma.", "75,430", "Loretto Hospital"]) assert.ok(said.join(" ").includes(f), `${f} is not in the words to say`);
+  assert.equal(await page.locator(".act .steps li").count(), 3);
+  assert.ok((await page.textContent(".act address")).includes("Springfield, IL 62761"));
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.click(".act .talk button");
+  await until(page, () => document.querySelector(".act .talk [role=status]").textContent === "Copied.", null, "copying the words");
+  assert.equal((await page.evaluate(() => navigator.clipboard.readText())).replaceAll("\r", ""), said.join("\n\n"));
 }
 
 /** The paper: each part fits its frame when zoomed, and a sentence typed beside it lands on it. */
@@ -161,7 +204,7 @@ async function paper(page) {
   await page.evaluate(() => document.querySelector(".slot").scrollIntoView({ block: "center" }));
   await page.waitForSelector(".slot .paper", { timeout: 20000 });
   await page.waitForTimeout(900);
-  for (const [n, part] of [[2, "map"], [3, "towns"], [4, "next"], [5, "ask"]]) {
+  for (const [n, part] of [[2, "map"], [3, "towns"], [4, "next"], [5, "health"], [6, "ask"]]) {
     await page.locator(`.parts button:nth-child(${n})`).evaluate((b) => b.click());
     await page.waitForTimeout(1150);
     const [t, f] = await page.evaluate((p) => [`.slot [data-part=${p}]`, ".slot"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }), part);
@@ -198,14 +241,14 @@ async function jump(page) {
   await page.click("#reopen");
   await until(page, () => !window.show.facts.now.closed, null, "opening it before the jump");
   await go(page, "home");
-  await until(page, () => window.show.facts.now.closed && Number(document.querySelector(".lane.lost b").textContent) === Math.round(window.show.facts.now.home.after), null, "the race running after a jump");
+  await until(page, () => window.show.facts.now.closed && window.show.act.race >= window.show.facts.now.home.after, null, "the race running after a jump");
 }
 
 async function menu(page) {
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await until(page, () => window.show.facts.now.scene === "hero", null, "the top of the page");
   await page.click(".top nav .menu-button");
-  assert.equal(await page.locator(".menu li").count(), 9);
+  assert.equal(await page.locator(".menu li").count(), 11);
   await page.keyboard.press("Escape");
   await until(page, () => !document.querySelector(".menu").open, null, "Escape closing the menu");
   assert.ok(await page.evaluate(() => document.activeElement.classList.contains("menu-button")), "focus was lost after the menu");
@@ -227,7 +270,7 @@ async function landing(name, options, query, parts) {
   await facts(page);
   await hold(page, touch);
   if (parts !== "acts") await everyScene(page, query.includes("full"));
-  if (parts !== "scenes") { await race(page, !touch); await clock(page); await piles(page); await guess(page); await clinics(page); await paper(page); await solids(page); await jump(page); await menu(page); await pictures(page); }
+  if (parts !== "scenes") { await care(page); await race(page, !touch); await clock(page); await piles(page); await guess(page); await clinics(page); await paper(page); await act(page); await solids(page); await jump(page); await menu(page); await pictures(page); }
   done(name);
   return page;
 }
@@ -268,6 +311,40 @@ async function between() {
   done("to the hearing page, back, forward, and into Houston");
 }
 
+/** The page for the hospital that closed in 2026: its own numbers and questions, on one sheet, and the steps beside it. */
+async function west() {
+  const page = await open(`${front}?motion=full`, desktop);
+  await go(page, "again");
+  await page.click(".again .actions a");
+  await page.waitForFunction(() => document.querySelector("#sheet")?.open && window.atlas, null, { timeout: 45000 });
+  const text = await page.innerText("#paper");
+  for (const f of ["When West Suburban Medical Center closed, 75,430", "Loretto Hospital", "51,464", "late March 2027", "on empty roads"]) assert.ok(text.includes(f), `${f} is not on West Suburban's page`);
+  assert.ok((await page.textContent("#sheet aside")).includes("Springfield, IL 62761"));
+  await page.waitForFunction("window.ready", null, { timeout: 45000 });
+  await onePage(page, "west suburban", 1);
+  /* From the tool's own list, without leaving it. */
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { location.hash = "page"; });
+  await until(page, () => document.querySelector("#sheet")?.open && document.querySelector("#paper h1").textContent.includes("MetroSouth"), null, "changing to MetroSouth's page");
+  await onePage(page, "metrosouth", 1);
+  done("the hearing pages for West Suburban and MetroSouth");
+}
+
+/** One sheet is not enough: it must hold the whole hearing page, and nothing else. */
+async function onePage(page, key, maps) {
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, 1, `${key} hearing page must be one page`);
+  await page.setViewportSize({ width: 816, height: 1056 });
+  await page.emulateMedia({ media: "print" });
+  const print = await page.evaluate(() => {
+    const paper = document.querySelector("#paper"), box = paper.getBoundingClientRect(), last = paper.lastElementChild.getBoundingClientRect(), img = paper.querySelector("img");
+    return { wide: box.width, picture: img ? img.getBoundingClientRect().height : 999, spare: box.bottom - last.bottom, site: document.querySelector("#root").offsetHeight, columns: getComputedStyle(paper.querySelector(".two")).gridTemplateColumns.split(" ").length };
+  });
+  assert.ok(Math.abs(print.wide - 816) < 2 && print.picture > 150 && print.spare >= 30 && print.site === 0 && print.columns === 2, `${key} prints wrong: ${JSON.stringify(print)}`);
+  if (maps) assert.ok(pdf.length > 60000, `${key} printed page looks empty, ${pdf.length} bytes`);
+  await page.emulateMedia({ media: null });
+}
+
 async function tool(key, options = { viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" }, query = "", from = browser) {
   const page = await open(`${tools}${query}#${key}`, options, from), live = await page.evaluate(() => !!window.atlas.world);
   assert.equal(await page.evaluate(() => window.atlas.key), key);
@@ -282,23 +359,14 @@ async function tool(key, options = { viewport: { width: 1280, height: 720 }, red
   await page.click("#tool-page");
   assert.match(await page.innerText("#paper h1"), /^If .+ and .+ close, /);
   assert.equal(await page.locator("#paper img").count(), live ? 1 : 0);
-  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-  assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, 1, `${key} hearing page must be one page`);
-  /* One page is not enough: it must hold the whole hearing page, and nothing else. */
-  await page.setViewportSize({ width: 816, height: 1056 });
-  await page.emulateMedia({ media: "print" });
-  const print = await page.evaluate(() => {
-    const paper = document.querySelector("#paper"), box = paper.getBoundingClientRect(), last = paper.lastElementChild.getBoundingClientRect(), img = paper.querySelector("img");
-    return { wide: box.width, picture: img ? img.getBoundingClientRect().height : 999, spare: box.bottom - last.bottom, site: document.querySelector("#root").offsetHeight, columns: getComputedStyle(paper.querySelector(".two")).gridTemplateColumns.split(" ").length };
-  });
-  assert.ok(Math.abs(print.wide - 816) < 2 && print.picture > 150 && print.spare >= 30 && print.site === 0 && print.columns === 2, `${key} prints wrong: ${JSON.stringify(print)}`);
-  if (live) assert.ok(pdf.length > 60000, `${key} printed page looks empty, ${pdf.length} bytes`);
-  await page.emulateMedia({ media: null });
+  assert.match(await page.textContent("#sheet .steps"), key === "chicago" ? /Springfield, IL 62761/ : /Ask your state health department/);
+  assert.match(await page.textContent("#sheet blockquote"), /^My name is .+If .+ and .+ close, [\d,]+ people lose their closest emergency room\./);
+  await onePage(page, key, live);
   await page.setViewportSize(options.viewport);
   await page.keyboard.press("Escape");
   await until(page, () => !document.querySelector("#sheet")?.open, null, "Escape closing the page to print");
   await page.click("#reopen");
-  await until(page, () => !document.querySelector("#result") && document.querySelector("h1").textContent.includes("Which one closes?"), null, "reopening all");
+  await until(page, () => !document.querySelector("#result") && document.querySelector("h1").textContent.includes("Which hospital closes?"), null, "reopening all");
   if (key === "chicago" && live) {
     /* The picture for the page must leave the map as it was, and the map must move under the pointer. */
     const still = await drawn();
@@ -323,11 +391,11 @@ async function without3D() {
   assert.equal(await fact(page, "flat"), true);
   await facts(page);
   await hold(page, false);
-  for (const scene of ["home", "clock", "next", "guess", "fix", "end"]) {
+  for (const scene of ["care", "home", "clock", "next", "guess", "fix", "end"]) {
     await go(page, scene);
     await until(page, () => { const i = document.querySelector("img.still"); return i.complete && i.naturalWidth > 0; }, null, `the picture of ${scene}`);
   }
-  await race(page, false); await clock(page); await guess(page); await clinics(page); await paper(page);
+  await care(page); await race(page, false); await clock(page); await guess(page); await clinics(page); await paper(page);
   done("the front page without 3D");
   await tool("chicago", desktop, "", flat);
   await flat.close();
@@ -397,7 +465,7 @@ const groups = {
   front: [() => landing("desktop, every part down and up", { ...desktop }, "?motion=full", "scenes"), () => landing("desktop, everything you can do", { ...desktop }, "?motion=full", "acts")],
   still: [() => landing("desktop, less motion", { ...desktop, viewport: { width: 1366, height: 768 } }, ""), () => landing("a short, wide window", { ...desktop, viewport: { width: 1280, height: 640 } }, "?motion=full", "scenes")],
   phone: [() => landing("phone", phone(390, 844), "?motion=full"), () => landing("small phone, less motion", { ...phone(320, 640), reducedMotion: "reduce" }, "")],
-  between: [between],
+  between: [between, west],
   tool: [...["chicago", "sf", "houston", "fresno", "nyc"].map((key) => () => tool(key)), () => tool("sf", phone(390, 844), "?motion=full")],
   flat: [without3D],
   scroll: [() => scrolling(true), () => scrolling(false)],

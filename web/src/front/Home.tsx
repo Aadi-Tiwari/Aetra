@@ -10,11 +10,10 @@ export function Home() {
   const show = useShow(), home = useFact((f) => f.home), flat = useFact((f) => f.flat), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!home) return;
-    const cars = box.current?.querySelectorAll<HTMLElement>("i") ?? [], times = box.current?.querySelectorAll<HTMLElement>("b") ?? [];
+    const cars = box.current?.querySelectorAll<HTMLElement>("i") ?? [];
     const draw = () => [home.before, home.after].forEach((all, i) => {
       const at = Math.min(show.act.race, all);
       cars[i].style.transform = `translateX(${clamp(at / home.after) * 100}%)`;
-      times[i].textContent = `${Math.round(at)}`;
     });
     gsap.ticker.add(draw);
     return () => gsap.ticker.remove(draw);
@@ -23,12 +22,15 @@ export function Home() {
     <section className="scene home" data-scene="home" id="home" aria-labelledby="home-title">
       <div className="stick">
         <div className="words" data-words>
-          <Words id="home-title">One home, two drives</Words>
+          <Words id="home-title">One home, two trips to the ER</Words>
           <p>{flat ? "Press Another home to try a different street." : "Pick any street on the map to move the home there."} Both cars leave at the same time.</p>
           {home && (
             <div className="race" ref={box}>
               <div className="lane open"><p><span>MetroSouth, when it was open</span><strong><b>{Math.round(home.before)}</b> min</strong></p><div><i /></div></div>
               <div className="lane lost"><p><span>{home.next}, now</span><strong><b>{Math.round(home.after)}</b> min</strong></p><div><i /></div></div>
+              <p className="ride">{home.bus[0] !== null && home.bus[1] !== null
+                ? home.bus[1] > home.bus[0] ? <>With no car, it takes <b>{home.bus[1]} minutes</b> by bus or train. With MetroSouth open it would take {home.bus[0]}.</> : <>With no car, it takes <b>{home.bus[1]} minutes</b> by bus or train.</>
+                : <>With no car, no weekday bus or train makes this trip in under three hours.</>}</p>
               <p className="hide" role="status">From this home, the drive went from {Math.round(home.before)} to {Math.round(home.after)} minutes.</p>
             </div>
           )}

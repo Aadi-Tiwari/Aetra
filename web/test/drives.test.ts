@@ -52,3 +52,12 @@ test("the camera's curve goes through its points, never past them, and never jer
     assert.ok(Math.abs(at(y + 1) - 2 * at(y) + at(y - 1)) < 0.05, `a jerk at ${y}`);
   }
 });
+
+test("the bus and train minutes on the page and in the README", () => {
+  assert.equal(file.bus.length, file.cars.length);
+  const both = file.bus.filter((trip): trip is [number, number] => trip[0] !== null && trip[1] !== null), mean = (i: 0 | 1) => both.reduce((s, trip) => s + trip[i], 0) / both.length;
+  assert.equal(both.length, 676);
+  assert.equal(Math.round(mean(0)), 28);
+  assert.equal(Math.round(mean(1)), 40);
+  assert.ok(both.every(([open, closed]) => open > 0 && closed < 180));
+});

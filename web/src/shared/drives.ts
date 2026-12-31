@@ -6,6 +6,8 @@ export interface DrivesFile {
   people: number; start: number; slope: number; box: [number, number, number, number];
   hospitals: { name: string; x: number; y: number }[]; clinic: { name: string; x: number; y: number };
   cars: [next: number, open: Line, closed: Line, center: Line | 0][]; water: number[][][];
+  /** Minutes by bus and train from each home on a weekday, with MetroSouth open and closed. Null when there is no trip. */
+  bus: [open: number | null, closed: number | null][];
 }
 
 /** Lines are x, y, empty-road minutes times 100, over and over. */

@@ -1,17 +1,21 @@
 import { useMemo } from "react";
+import { RISK } from "../shared/model.ts";
+import { whole } from "../shared/numbers.ts";
 import { Words } from "../ui/Words.tsx";
 import { useFact, useShow } from "./context.ts";
 
-/** Put emergency care back at a health center. The light that returns is the share of lost time that comes back. */
+/** Put emergency care back at a health center. It says how many people would still lose the minutes that cost lives. The light that returns is the share of lost time that comes back. */
 export function Fix() {
   const show = useShow(), ready = useFact((f) => f.ready), clinic = useFact((f) => f.clinic);
   const shares = useMemo(() => (ready ? [0, 1, 2, 3, 4].map((i) => show.shareOf(i)) : []), [ready, show]);
+  const lost = ready ? show.result.over(RISK) : 0, still = clinic === null ? lost : show.stillFar(clinic);
   return (
     <section className="scene fix" data-scene="fix" id="fix" aria-labelledby="fix-title">
       <div className="stick">
         <div className="words" data-words>
-          <Words id="fix-title">Turn the lights back on</Words>
-          <p>These five health centers already exist. Pick one, on the map or here, and open an emergency center in it.</p>
+          <Words id="fix-title">Bring emergency care back</Words>
+          <p>Pick one of these five health centers, on the map or here, and open an emergency center in it.</p>
+          <p className="told" role="status"><b>{whole(still)}</b><span>{clinic === null ? `people lost ${RISK} minutes or more. A national study found more heart attack deaths from that point.` : `people would ${still ? "still " : ""}lose ${RISK} minutes or more${still ? "" : `, down from ${whole(lost)}`}. ${Math.round(shares[clinic] * 100)}% of the lost time comes back.`}</span></p>
           <div className="sites" role="group" aria-label="Health centers">
             {shares.map((share, i) => (
               <button key={show.city.sites[i].id} type="button" aria-pressed={clinic === i} onClick={() => show.pickClinic(i)} style={{ "--share": share } as React.CSSProperties}>
@@ -19,8 +23,7 @@ export function Fix() {
               </button>
             ))}
           </div>
-          <p className="told" role="status">{clinic === null ? "" : `${Math.round(shares[clinic] * 100)}% of the lost time comes back.`}{clinic === 0 ? " It is about 800 feet from MetroSouth." : ""}</p>
-          <p className="small">None of them is an emergency room today. Turning one into one takes money, staff and a state license.</p>
+          <p className="small">None of the five is an emergency room today. Opening one takes money, staff and a state license, and it would not replace a full hospital.</p>
         </div>
       </div>
     </section>

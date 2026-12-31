@@ -9,7 +9,7 @@ import { Words } from "../ui/Words.tsx";
 type Point = [estimate: number, real: number];
 const MOST = 42, LAST = 40, CLOSE = 3;
 const load = () => json<{ points: Point[] }>("trips.json").then((f) => f.points);
-const COLOURS = { grid: "#26346f", text: "#a9b6e6", dot: "#7f9bff", miss: "#ff6a4d", line: "#ffffff" };
+const COLOURS = { grid: "#22405a", text: "#a9c3d8", dot: "#6db3ff", miss: "#ff6a5a", line: "#ffffff" };
 
 /** Every test route as a dot: our estimate across, the real average trip up. `run` slides them from a perfect guess to the truth. */
 function draw(canvas: HTMLCanvasElement, points: Point[], { run, chosen, misses }: { run: number; chosen: number; misses: boolean }) {

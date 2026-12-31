@@ -29,7 +29,7 @@ const full = (page, world) => page.evaluate((path) => { new Function(`${path}.si
 
 /* name, part of the page, how far through it, what to do there, seconds to wait */
 const VIEWS = [
-  ["open", "hero", 0, "", 2.5], ["closed", "hero", 0, "show.close()", 7], ["home", "home", 0.5, "", 9], ["clock-open", "clock", 0.5, "show.setPlan('open')", 2.5],
+  ["open", "hero", 0, "", 2.5], ["closed", "hero", 0, "show.close()", 7], ["care", "care", 0.1, "", 5], ["home", "home", 0.5, "", 9], ["clock-open", "clock", 0.5, "show.setPlan('open')", 2.5],
   ["clock", "clock", 0.5, "show.setPlan('closed')", 2.5], ["next", "next", 0.5, "", 3], ["guess", "guess", 0.5, "", 3], ["fix", "fix", 0.5, "", 3], ["fixed", "fix", 0.5, "show.pickClinic(0)", 5], ["end", "end", 1, "", 4],
 ];
 async function front(viewport, deviceScaleFactor, suffix, views) {

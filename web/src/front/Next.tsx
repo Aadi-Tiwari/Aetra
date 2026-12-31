@@ -10,7 +10,7 @@ export function Next() {
       <div className="stick">
         <div className="words">
           <div className="head" data-words><Words id="next-title">Three hospitals took 92% of them</Words>
-          <p>Each pile is the people who now have that hospital closest. The fire chief had named the same three before it closed.</p></div>
+          <p>Each pile is the people who now have that hospital closest. A month after it closed, the fire chief named the same three.</p></div>
           {ready && (
             <ul className="piles" data-words onPointerLeave={() => show.lookAt(null)}>
               {show.result.next.slice(0, 4).map((n) => {

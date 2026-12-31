@@ -101,7 +101,7 @@ export const streetUniforms = () => ({
   /** Where a new emergency center opens, and how far its effect has spread. */
   uHeal: { value: new THREE.Vector3(0, 0, -1000) },
   uFade: { value: 1 }, uReach: { value: 20 }, uPixel: { value: 0.001 }, uMinPx: { value: 1.5 }, uFar: { value: 20000 }, uEdge: { value: 13000 }, uBrink: shared.uBrink,
-  uNear: { value: new THREE.Color("#1e46f0") }, uAway: { value: new THREE.Color("#a9c1f5") }, uLess: { value: new THREE.Color("#ff5a24") }, uMore: { value: new THREE.Color("#ff2408") }, uGold: { value: new THREE.Color("#ffc46b").multiplyScalar(1.25) },
+  uNear: { value: new THREE.Color("#0a63d8") }, uAway: { value: new THREE.Color("#a9cbf0") }, uLess: { value: new THREE.Color("#ff5040") }, uMore: { value: new THREE.Color("#f51d12") }, uGold: { value: new THREE.Color("#ffc46b").multiplyScalar(1.25) },
 });
 export type StreetUniforms = ReturnType<typeof streetUniforms>;
 

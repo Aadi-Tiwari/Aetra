@@ -4,6 +4,9 @@ import { canDraw3D } from "../shared/hooks.ts";
 import { asset, MOTION } from "../shared/motion.ts";
 import { Cursor } from "../ui/Cursor.tsx";
 import { Curtain } from "../ui/Curtain.tsx";
+import { Act } from "./Act.tsx";
+import { Again } from "./Again.tsx";
+import { Care } from "./Care.tsx";
 import { Checks } from "./Checks.tsx";
 import { Cities } from "./Cities.tsx";
 import { Clock } from "./Clock.tsx";
@@ -30,7 +33,7 @@ const params = new URLSearchParams(location.search);
 /** Pictures of the same views, for browsers that can't draw the city. */
 function Still() {
   const flat = useFact((f) => f.flat), scene = useFact((f) => f.scene), closed = useFact((f) => f.closed), clinic = useFact((f) => f.clinic), plan = useFact((f) => f.plan);
-  const name: Record<SceneName, string> = { hero: closed ? "closed" : "open", home: "home", clock: plan === "open" ? "clock-open" : "clock", next: "next", guess: "guess", fix: clinic === null ? "fix" : "fixed", hearing: "fix", checks: "fix", cities: "end", limits: "end", end: "end" };
+  const name: Record<SceneName, string> = { hero: closed ? "closed" : "open", care: "care", home: "home", clock: plan === "open" ? "clock-open" : "clock", next: "next", guess: "guess", fix: clinic === null ? "fix" : "fixed", hearing: "fix", checks: "fix", again: "fix", act: "fix", cities: "end", limits: "end", end: "end" };
   return flat && <picture><source media="(max-width: 820px)" srcSet={asset(`stills/${name[scene]}-phone.webp`)} /><img className="still" src={asset(`stills/${name[scene]}.webp`)} alt="" /></picture>;
 }
 
@@ -44,6 +47,7 @@ function Page() {
   const parts = useMemo(() => (
     <main>
       <Hero shown={shown} />
+      <Care />
       <Home />
       <Clock />
       <Next />
@@ -51,6 +55,8 @@ function Page() {
       <Fix />
       <Hearing />
       <Checks />
+      <Again />
+      <Act />
       <Cities />
       <Limits />
       <End />

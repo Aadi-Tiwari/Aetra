@@ -14,11 +14,11 @@ export function Loader({ onDone }: { onDone: () => void }) {
     if (!ready) return;
     const late = scrollY > innerHeight * 0.4;
     show.begin(late);
-    const target = document.querySelector<HTMLElement>(".top .name"), from = name.current?.getBoundingClientRect(), to = target?.getBoundingClientRect();
+    const target = document.querySelector<HTMLElement>(".top .name span"), from = name.current?.getBoundingClientRect(), to = target?.getBoundingClientRect();
     if (!MOTION || late || !from || !to || !target) { setGone(true); onDone(); return; }
     const line = gsap.timeline({ onComplete: () => setGone(true) });
     line.to(".loader-line", { opacity: 0, duration: 0.3 })
-      .to(box.current, { backgroundColor: "rgba(238, 241, 247, 0)", duration: 1.1, ease: "power2.inOut" }, 0.1)
+      .to(box.current, { backgroundColor: "rgba(241, 246, 250, 0)", duration: 1.1, ease: "power2.inOut" }, 0.1)
       .to(name.current, { x: to.left - from.left, y: to.top - from.top, scale: to.height / from.height, transformOrigin: "0 0", duration: 1.25, ease: "expo.inOut" }, 0.2)
       .call(onDone, [], 1.15);
     return () => { line.kill(); };

@@ -42,11 +42,11 @@ export function Hero({ shown }: { shown: boolean }) {
         <div className="words" data-words>
           {closed && ready
             ? <Words as="h1" key="after" id="hero-title" play>{`${whole(result.people)} people lost their closest emergency room`}</Words>
-            : <Words as="h1" key="before" id="hero-title" play when={shown}>See who loses when a hospital closes</Words>}
+            : <Words as="h1" key="before" id="hero-title" play when={shown}>See who loses emergency care when a hospital closes</Words>}
           <div className={shown ? "under shown" : "under"}>
             <p>{closed
               ? "MetroSouth in Blue Island, Illinois closed in September 2019. Every red street is now farther from emergency care."
-              : "Aetra redraws every drive to the emergency room, then puts the facts on one page for the public hearing."}</p>
+              : "Aetra maps how much longer the trip to an emergency room gets for each neighborhood, and puts it on one page for the public hearing."}</p>
             <p className="actions">
               <LinkButton href={page("try.html")}>Try a hospital</LinkButton>
               {closed && <button type="button" className="plain" id="reopen" onClick={() => show.reopen()}>Open it again</button>}

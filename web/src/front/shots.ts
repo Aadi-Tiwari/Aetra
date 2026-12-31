@@ -2,7 +2,7 @@
 
 import type { Eye } from "../world/World.ts";
 
-export const SCENES = ["hero", "home", "clock", "next", "guess", "fix", "hearing", "checks", "cities", "limits", "end"] as const;
+export const SCENES = ["hero", "care", "home", "clock", "next", "guess", "fix", "hearing", "checks", "again", "act", "cities", "limits", "end"] as const;
 export type SceneName = (typeof SCENES)[number];
 
 /** Numbers from 0 to 1 that the page fades between. */
@@ -34,9 +34,11 @@ const mood = (m: Partial<Mood>): Mood => ({ night: 1, loss: 1, flow: 0, pair: 0,
 
 const TOWERS = eye(200, 700, 21500, 24, 27, 0.1, 0.04), PHONE_TOWERS = eye(300, 700, 43000, 14, 38, 0, 0.0);
 export const STOPS: Stop[] = [
-  { scene: "hero", at: 0, eye: eye(10, -18, 262, -136, 10, 0.17, -0.2), phone: eye(20, -20, 420, -134, 9, -0.06, 0.02), ...mood({ flow: 1, sky: 1 }) },
+  { scene: "hero", at: 0, eye: eye(-8, -26, 95, -140, 5, 0.345, -0.285), phone: eye(20, -20, 420, -134, 9, -0.06, 0.02), ...mood({ flow: 1, sky: 1 }) },
   { scene: "hero", at: 0.35, eye: eye(20, -35, 420, -118, 13, 0.17, -0.2), ...mood({ flow: 1, sky: 1 }) },
   { scene: "hero", at: 1, eye: eye(-100, 300, 5200, -42, 36), ...mood({ flow: 1, sky: 1 }) },
+  { scene: "care", at: 0, eye: eye(-8, -26, 46, -136, 5, 0.22, -0.14), ...mood({ loss: 0.25, left: 1 }) },
+  { scene: "care", at: 1, eye: eye(-8, -26, 36, -128, 4, 0.22, -0.14), ...mood({ loss: 0.25, left: 1 }) },
   { scene: "home", at: 0, eye: "pair", ...mood({ pair: 1, loss: 0.55, right: 1 }) },
   { scene: "home", at: 1, eye: "pair", ...mood({ pair: 1, loss: 0.55, right: 1 }) },
   { scene: "clock", at: 0.06, eye: eye(0, 900, 21500, -8, 56, 0.17), ...mood({ cars: 1, loss: 0, left: 1 }) },
@@ -51,5 +53,7 @@ export const STOPS: Stop[] = [
   { scene: "end", at: 1, eye: eye(20, -20, 380, -134, 8, 0, -0.33), phone: eye(20, -20, 660, -134, 8, 0, -0.27), ...mood({ night: 0.16, loss: 0, top: 1 }) },
 ];
 /** These stay in place while the city moves behind them. The words of one fade out before the next ones fade in. */
-export const PINNED: SceneName[] = ["hero", "home", "clock", "next", "guess", "fix"];
+export const PINNED: SceneName[] = ["hero", "care", "home", "clock", "next", "guess", "fix"];
 export const LAST_MINUTE = 20;
+/** What a longer trip means for a patient, one at a time as the page scrolls. */
+export const CARE_STEPS = 4;

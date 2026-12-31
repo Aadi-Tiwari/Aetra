@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { loadBlueIsland } from "../front/useBlueIsland.ts";
 import { gsap } from "../shared/gsap.ts";
 import { canDraw3D } from "../shared/hooks.ts";
-import { hospitalsInView, MOST_CLOSED, outcome } from "../shared/model.ts";
+import { hospitalsInView, MOST_CLOSED, namesOf, outcome, RISK } from "../shared/model.ts";
 import { asset, MOTION, page } from "../shared/motion.ts";
-import { whole } from "../shared/numbers.ts";
+import { about, whole } from "../shared/numbers.ts";
 import type { PaperDetails } from "../shared/Paper.tsx";
+import { WEST, west, westResult } from "../shared/west.ts";
 import { Button } from "../ui/Button.tsx";
 import { Cursor } from "../ui/Cursor.tsx";
 import { Curtain } from "../ui/Curtain.tsx";
+import { Sign } from "../ui/Sign.tsx";
 import { Sound } from "../ui/Sound.tsx";
 import { Words } from "../ui/Words.tsx";
 import { Atlas } from "./Atlas.ts";
@@ -19,6 +21,11 @@ import { Sheet } from "./Sheet.tsx";
 declare global { interface Window { atlas?: Atlas; ready?: boolean } }
 
 const params = new URLSearchParams(location.search);
+/** Pages that are ready to print, by the end of their address. The front page links straight to them. */
+const READY: Record<string, () => Promise<PaperDetails>> = {
+  "#page": () => loadBlueIsland().then(({ city, metro, result }) => ({ city, closed: [metro], result, picture: asset("metrosouth-map.webp"), real: "metrosouth" })),
+  "#west": () => Promise.resolve({ city: west, closed: [WEST], result: westResult, picture: asset("west-suburban-map.webp"), real: "west-suburban" }),
+};
 const wanted = (): CityKey => { const name = location.hash.slice(1); return isCity(name) ? name : "chicago"; };
 
 /** Close any hospital in five cities. */
@@ -33,7 +40,9 @@ export function Tool() {
     const a = window.atlas = new Atlas(canDraw3D() ? canvas.current : null, tags.current, quality), stop = a.dragging(pad.current);
     a.onUnder = setUnder;
     setAtlas(a);
-    const size = () => a.resize(), route = () => setKey(wanted());
+    const size = () => a.resize(), route = () => { setKey(wanted()); void READY[location.hash]?.().then(setSheet); };
+    /* A page that is ready to print does not wait for the map behind it. */
+    route();
     gsap.ticker.add(a.tick);
     addEventListener("resize", size);
     addEventListener("hashchange", route);
@@ -48,8 +57,6 @@ export function Tool() {
       setClosed([]);
       setShown(key);
       window.ready = true;
-      /* The front page links straight to the real closure's printed page. */
-      if (location.hash === "#page") void loadBlueIsland().then(({ city, metro, result }) => setSheet({ city, closed: [metro], result, picture: asset("metrosouth-map.webp"), metro: true }));
     }, () => { if (live) setNews({ key, text: "The map did not load. Reload the page to try again." }); });
     return () => { live = false; };
   }, [atlas, key]);
@@ -74,7 +81,7 @@ export function Tool() {
       <div id="drag" ref={pad} aria-hidden="true" />
       <div className="tags" ref={tags} aria-hidden="true" />
       <header className="top" data-words>
-        <a className="name" href={page("")}>Aetra</a>
+        <a className="name" href={page("")}><Sign /><span>Aetra</span></a>
         <Choices id="cities" label="City" value={key} options={CITIES.map(([value, content]) => ({ value, content }))} onPick={(id) => { location.hash = id; }} />
         <Sound />
       </header>
@@ -82,11 +89,13 @@ export function Tool() {
         <div className="panel" data-words>
           {result && city
             ? <Words as="h1" key={closed.join()} play>{`${whole(result.people)} people lose their closest emergency room`}</Words>
-            : <Words as="h1" key={key} play>Which one closes?</Words>}
+            : <Words as="h1" key={key} play>Which hospital closes?</Words>}
           <p id="tool-status" role="status">{note}</p>
           {result && city && (
             <div id="result">
-              <p>Without {closed.map((i) => city.hospitals[i].name).join(" and ")}, their average drive goes from {result.before.toFixed(0)} to {result.after.toFixed(0)} minutes {traffic ? "in usual traffic" : "on empty roads"}. The longest increase is {result.most.toFixed(0)} minutes.</p>
+              <p>Without {namesOf(city, closed)}, their average drive goes from {result.before.toFixed(0)} to {result.after.toFixed(0)} minutes {traffic ? "in usual traffic" : "on empty roads"}. The longest increase is {result.most.toFixed(0)} minutes.</p>
+              {result.over(RISK) > 0 && <p>{whole(result.over(RISK))} of them lose {RISK} minutes or more. A national study found more heart attack deaths from that point.</p>}
+              <p>About {about(result.heart)} adults there have heart disease and {about(result.stroke)} have had a stroke. About {about(result.noRide)} have no reliable ride.</p>
               <ul className="then" aria-label="Next closest hospitals">
                 {result.next.slice(0, 4).map((n) => <li key={n.name} style={{ "--share": n.share } as React.CSSProperties}><span>{n.name}</span><b>{whole(n.people)}</b><i /></li>)}
               </ul>
@@ -103,7 +112,8 @@ export function Tool() {
                 })}
               </div>
               <p className="small">
-                {traffic ? `Minutes are for usual traffic, checked against ${whole(traffic.trips)} real trips. MetroSouth is already closed on this map.` : "Minutes are for empty roads. Real drives take longer, and we have only checked traffic in Chicago."}
+                {traffic ? `Minutes are for usual traffic, checked against ${whole(traffic.trips)} real trips. MetroSouth is already closed on this map. ` : "Minutes are for empty roads. Real drives take longer, and we have only checked traffic in Chicago."}
+                {key === "chicago" && <>West Suburban in Oak Park closed in 2026 and is off this map. <a href="#west">Open its hearing page</a>.</>}
                 {key === "houston" && " This map counts full-service general hospitals. Texas also has many small standalone emergency rooms, which are not shown."}
               </p>
             </>

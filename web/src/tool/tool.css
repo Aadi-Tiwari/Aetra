@@ -8,9 +8,11 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .top .name { margin-right: auto; }
 /* The city names stand on the same ground as the list, because the photo behind them can be any colour. */
 .top::before { content: ""; position: absolute; inset: 0 0 0 min(33rem, 40vw); z-index: -1; background: color-mix(in srgb, var(--ground) 86%, transparent); }
+/* The list scrolls behind the name of the site, so that corner is solid. */
+.top::after { content: ""; position: absolute; inset: 0 auto 0 0; width: min(33rem, 40vw); z-index: -1; background: var(--ground); }
 #cities { display: flex; gap: 1.6rem; }
 #cities button { padding: 0.35rem 0; border-bottom: 2px solid transparent; font-weight: 600; white-space: nowrap; opacity: 0.78; }
-#cities button[aria-checked="true"] { border-color: var(--ember); opacity: 1; }
+#cities button[aria-checked="true"] { border-color: var(--red); opacity: 1; }
 
 .panel { position: fixed; left: 0; top: 0; bottom: 0; width: min(33rem, 40vw); display: flex; flex-direction: column; gap: 1.1rem; padding: 6.2rem 1.6rem 2rem var(--edge); overflow-y: auto; pointer-events: auto; background: color-mix(in srgb, var(--ground) 86%, transparent); scrollbar-width: thin; }
 .panel > * { flex: none; }
@@ -19,35 +21,42 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #result { display: grid; gap: 1.1rem; padding-bottom: 1rem; }
 .then li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0 0.45rem; font-weight: 550; }
 .then b { font-size: 1.5rem; font-weight: 750; font-stretch: 112%; letter-spacing: -0.04em; }
-.then i { position: absolute; inset: 0 0 auto; height: 3px; background: var(--ember); transform: scaleX(var(--share)); transform-origin: 0 50%; animation: grow 1s var(--out) backwards; }
+.then i { position: absolute; inset: 0 0 auto; height: 3px; background: var(--red); transform: scaleX(var(--share)); transform-origin: 0 50%; animation: grow 1s var(--out) backwards; }
 @keyframes grow { from { transform: scaleX(0); } }
 #hospital-title { font-weight: 550; }
 #hospitals:focus { outline: 0; }
 #hospitals button { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid color-mix(in srgb, currentColor 26%, transparent); text-align: left; font-weight: 600; line-height: 1.25; transition: padding 0.35s var(--out); }
 #hospitals em { font-style: normal; font-weight: 500; }
-#hospitals button[aria-pressed="true"] { padding-left: 0.9rem; border-left: 4px solid var(--ember); }
+#hospitals button[aria-pressed="true"] { padding-left: 0.9rem; border-left: 4px solid var(--red); }
 @media (hover: hover) and (pointer: fine) { #hospitals button:hover { padding-left: 0.9rem; } }
 .tag.pick { pointer-events: auto; cursor: pointer; }
-.tag.pick:hover .tag-body { background: var(--cobalt); color: #fff; }
-.tag.pick.shut:hover .tag-body { background: var(--rust); }
+.tag.pick:hover .tag-body { background: var(--blue); color: #fff; }
+.tag.pick.shut:hover .tag-body { background: var(--deep-red); }
 .page .tag { color: inherit; }
 
 .zoom { position: fixed; right: var(--edge); bottom: 1.8rem; display: grid; gap: 2px; }
-.zoom button { width: 3rem; height: 3rem; background: var(--cobalt); color: #fff; font-size: 1.5rem; line-height: 1; }
+.zoom button { width: 3rem; height: 3rem; background: var(--blue); color: #fff; font-size: 1.5rem; line-height: 1; }
 .zoom button:first-child { border-radius: 4px 4px 0 0; }
 .zoom button:last-child { border-radius: 0 0 4px 4px; }
 
 /* ---------- the page to print ---------- */
 
-#sheet { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0 1rem; border: 0; background: #101820e0; overflow-y: auto; }
+#sheet { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0 1rem; border: 0; background: #101820f4; overflow-y: auto; }
 #sheet::backdrop { background: none; }
-.sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 816px; margin: 0 auto; padding: 1rem 0; color: #fff; }
+.sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 816px; margin: 0 auto 0.4rem; padding: 1rem 0; background: #101820; box-shadow: 0 0 0 100vmax #101820; clip-path: inset(0 -100vmax); color: #fff; }
+.sheet-body aside { --mark: #ff8a7a; display: grid; gap: 1.5rem; align-content: start; max-width: 816px; margin: 0 auto; padding: 1rem 0 3rem; color: #fff; font-size: 1.0625rem; line-height: 1.45; }
+.sheet-body h2 { font-size: 2.3rem; }
+@media screen and (min-width: 1240px) {
+  .sheet-bar { max-width: calc(816px + 27rem); }
+  .sheet-body { display: grid; grid-template-columns: 816px 24rem; gap: 3rem; justify-content: center; align-items: start; }
+  .sheet-body aside { margin: 0; padding-top: 0; }
+}
 #sheet .paper { margin: 0 auto 1.5rem; }
 [data-motion="full"] #sheet .paper { animation: feed 0.9s steps(24); }
 @keyframes feed { from { transform: translateY(-60%); clip-path: inset(60% 0 0); } }
 
 @media screen and (max-width: 820px) {
-  .top::before { display: none; }
+  .top::before, .top::after { display: none; }
   .top { flex-wrap: wrap; gap: 0.4rem 1rem; padding-bottom: 0.4rem; background: linear-gradient(to bottom, var(--ground) 72%, transparent); }
   #cities { order: 3; width: calc(100% + 2 * var(--edge)); margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); overflow-x: auto; scrollbar-width: none; }
   .panel { top: auto; width: 100%; height: 54svh; padding: 1.3rem var(--edge) 1.5rem; background: var(--ground); }
@@ -63,7 +72,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body > *:not(dialog) { display: none !important; }
   dialog { position: static; display: block; width: 8.5in; max-height: none; background: #fff; overflow: visible; }
   #sheet { height: auto; padding: 0; background: #fff; }
-  .sheet-bar { display: none; }
+  .sheet-bar, .sheet-body aside { display: none; }
   dialog::backdrop { display: none; }
   .paper .own::placeholder { color: transparent; }
   #sheet .paper { width: 8.5in; height: 10.98in; min-height: 0; margin: 0; background: #fff; overflow: hidden; animation: none; }

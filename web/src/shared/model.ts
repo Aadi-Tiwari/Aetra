@@ -1,12 +1,14 @@
 /* All the numbers on the site come from here. No drawing code, so it can be tested alone. */
 
-const NAMES = ["id", "people", "x", "y", "t1", "t2", "t3", "t4", "h1", "h2", "h3", "h4", "town", "area", "households", "noCar", "uninsured"] as const;
+const NAMES = ["id", "people", "x", "y", "t1", "t2", "t3", "t4", "h1", "h2", "h3", "h4", "town", "area", "households", "noCar", "uninsured", "heart", "stroke", "asthma", "noRide"] as const;
 
 /** A census tract with its four closest hospitals (h) and the empty-road minutes to each (t). */
 export interface Tract {
   id: string; people: number; x: number; y: number;
   t1: number; t2: number; t3: number; t4: number; h1: number; h2: number; h3: number; h4: number;
   town: string; area: string; households: number; noCar: number | null; uninsured: number | null;
+  /** Adults with heart disease, who have had a stroke, with asthma, and with no reliable ride. CDC estimates. */
+  heart: number | null; stroke: number | null; asthma: number | null; noRide: number | null;
 }
 export interface Hospital { id: string; name: string; x: number; y: number; inside: boolean }
 export interface Site { id: string; name: string; x: number; y: number; minutes: (number | null)[] }
@@ -15,15 +17,26 @@ export interface Traffic { start: number; slope: number; trips: number; error: n
 export interface Meta {
   key: string; half: number; core: number; unit: number;
   hospitals: Hospital[]; tracts: unknown[][]; labels: { name: string; x: number; y: number }[];
-  counts: { roads: number }; sites: Site[]; routes: Route[]; traffic: Traffic | null;
+  counts: { roads: number };
+  /** Only around Chicago. */
+  sites?: Site[]; routes?: Route[]; traffic?: Traffic | null;
 }
-export type City = Omit<Meta, "tracts"> & { tracts: Tract[] };
+export type City = Omit<Meta, "tracts" | "sites" | "routes" | "traffic"> & { tracts: Tract[]; sites: Site[]; routes: Route[]; traffic: Traffic | null };
 
 export function openCity(meta: Meta): City {
-  return { ...meta, tracts: meta.tracts.map((row) => Object.fromEntries(NAMES.map((n, i) => [n, row[i]])) as unknown as Tract) };
+  return { ...meta, sites: meta.sites ?? [], routes: meta.routes ?? [], traffic: meta.traffic ?? null, tracts: meta.tracts.map((row) => Object.fromEntries(NAMES.map((n, i) => [n, row[i]])) as unknown as Tract) };
+}
+
+/** "A", "A and B" or "A, B and C". */
+export function namesOf(city: Pick<City, "hospitals">, list: number[]) {
+  const names = list.map((i) => city.hospitals[i].name);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
 }
 
 export const indexOf = (city: Pick<City, "hospitals">, id: string) => city.hospitals.findIndex((h) => h.id === id);
+
+/** Minutes added to the drive from which a national study found more heart attack deaths (Shen and Hsia, 2016). */
+export const RISK = 10;
 
 /** Each place lists its four closest hospitals, so with up to three closed the next open one is known. */
 export const MOST_CLOSED = 3;
@@ -60,7 +73,7 @@ function group(rows: Row[], key: (r: Row) => string, all: number): Group[] {
 
 export function placeName(t: Pick<Tract, "area" | "town">) {
   if (t.area && t.town && t.area !== t.town) return `${t.area}, ${t.town}`;
-  return t.town || t.area || "Unnamed area";
+  return t.town || t.area || "No town name";
 }
 
 export interface Options { gone?: number[]; traffic?: Pick<Traffic, "start" | "slope"> | null }
@@ -80,6 +93,7 @@ export function outcome(city: City, closed: number[], { gone = [], traffic = nul
   }
   const people = rows.reduce((s, r) => s + r.people, 0);
   const homes = rows.filter((r) => r.households && r.noCar != null);
+  const adults = (key: "heart" | "stroke" | "asthma" | "noRide") => rows.reduce((s, r) => s + (r[key] ?? 0), 0);
   const insured = rows.filter((r) => r.uninsured != null);
   return {
     rows, people,
@@ -92,25 +106,33 @@ export function outcome(city: City, closed: number[], { gone = [], traffic = nul
     towns: group(rows, placeName, people).sort((a, b) => b.added - a.added),
     households: homes.reduce((s, r) => s + r.households, 0),
     noCar: homes.reduce((s, r) => s + r.households * (r.noCar ?? 0), 0),
+    heart: adults("heart"), stroke: adults("stroke"), asthma: adults("asthma"), noRide: adults("noRide"),
     uninsured: mean(insured, (r) => r.uninsured ?? 0, (r) => r.people),
   };
 }
 export type Outcome = ReturnType<typeof outcome>;
 
-/** The share of lost minutes that would come back if emergency care opened at an existing clinic. */
-export function recovery(city: City, closed: number[], site: Site, { gone = [], traffic = null }: Options = {}) {
-  const slope = traffic ? traffic.slope : 1;
-  let lost = 0, back = 0;
-  city.tracts.forEach((t, i) => {
+/** For everyone who lost their closest hospital: the minutes they lost, and the minutes still lost if emergency care opened at an existing clinic. */
+function withClinic(city: City, closed: number[], site: Site, { gone = [], traffic = null }: Options) {
+  const slope = traffic ? traffic.slope : 1, all = [...gone, ...closed];
+  return city.tracts.flatMap((t, i) => {
     const [owner, before] = closest(t, gone);
-    if (!closed.includes(owner)) return;
-    const [, after] = closest(t, [...gone, ...closed]);
-    const here = site.minutes[i] ?? Infinity;
-    lost += t.people * (after - before) * slope;
-    back += t.people * (after - Math.max(before, Math.min(after, here))) * slope;
+    if (!closed.includes(owner)) return [];
+    const [, after] = closest(t, all), now = Math.max(before, Math.min(after, site.minutes[i] ?? Infinity));
+    return [{ people: t.people, lost: (after - before) * slope, still: (now - before) * slope }];
   });
+}
+
+/** The share of lost minutes that would come back. */
+export function recovery(city: City, closed: number[], site: Site, options: Options = {}) {
+  let lost = 0, back = 0;
+  for (const t of withClinic(city, closed, site, options)) { lost += t.people * t.lost; back += t.people * (t.lost - t.still); }
   return lost ? back / lost : 0;
 }
+
+/** How many people would still lose at least `m` minutes. */
+export const stillOver = (city: City, closed: number[], site: Site, m: number, options: Options = {}) =>
+  withClinic(city, closed, site, options).reduce((sum, t) => sum + (t.still >= m ? t.people : 0), 0);
 
 /** Hospitals inside the view, with how many people have each one as their closest. */
 export function hospitalsInView(city: City, gone: number[] = []) {

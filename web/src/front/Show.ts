@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { arrivedBy, type DrivesFile, lineFor, placeAt, usualMinutes } from "../shared/drives.ts";
 import { gsap } from "../shared/gsap.ts";
 import { binary, json, loadCity, loadClinics, loadSpot, loadSurfaces } from "../shared/load.ts";
-import { type City, type Outcome, recovery, usual } from "../shared/model.ts";
+import { type City, type Outcome, recovery, RISK, stillOver, usual } from "../shared/model.ts";
 import { MOTION } from "../shared/motion.ts";
 import { clamp, ease, glide, mix, whole } from "../shared/numbers.ts";
 import { sound } from "../shared/sound.ts";
@@ -17,15 +17,15 @@ import { Routes } from "../world/routes.ts";
 import { shared } from "../world/shared.ts";
 import { Trail } from "../world/trail.ts";
 import { type Eye, World } from "../world/World.ts";
-import { type Framing, LAST_MINUTE, type Mood, PINNED, SCENES, type SceneName, type Stop, STOPS } from "./shots.ts";
+import { CARE_STEPS, type Framing, LAST_MINUTE, type Mood, PINNED, SCENES, type SceneName, type Stop, STOPS } from "./shots.ts";
 import { loadBlueIsland } from "./useBlueIsland.ts";
 
-export interface Home { id: number; before: number; after: number; next: string }
+export interface Home { id: number; before: number; after: number; next: string; /** Minutes by bus and train, open and closed. */ bus: [number | null, number | null] }
 export interface Facts {
   /** 0 to 1 while loading. */
   loaded: number; ready: boolean; flat: boolean; failed: boolean;
   scene: SceneName; dark: boolean; /** The header is over a part with its own ground. */ solid: boolean; closed: boolean;
-  home: Home | null; minute: number; plan: "open" | "closed";
+  home: Home | null; /** Which kind of patient is on screen. */ step: number; minute: number; plan: "open" | "closed";
   /** Which of the state report's eight drives is on the map. */
   route: number; guessed: boolean;
   tower: number | null; clinic: number | null;
@@ -37,7 +37,7 @@ const FIRST_HOME = 197, NONE = -9, FAR = 17000;
 const VIEW = ["x", "y", "distance", "turn", "tilt", "shift", "lift", "night", "loss", "flow", "pair", "cars", "fix", "route", "left", "right", "top", "foot", "sky"] as const satisfies (keyof (Eye & Mood))[];
 /** What closing and opening move. The race and the clinic keep their own time. */
 const CLOSING = "hold,shut,night,loss,front,wave,rise";
-const BLUE = new THREE.Color("#2f5bff"), RED = new THREE.Color("#ff4a2c"), PALE = new THREE.Color("#5b6cb8");
+const BLUE = new THREE.Color("#1f7bff"), RED = new THREE.Color("#ff3b2a"), PALE = new THREE.Color("#5a7fa8");
 const narrow = () => innerWidth <= 820;
 /** How far down the first part the hospital closes by itself. */
 const CLOSES = 0.42;
@@ -49,7 +49,7 @@ interface Part { top: number; run: number; lead: number; tail: number; el: HTMLE
 export class Show {
   facts = new Store<Facts>({
     loaded: 0, ready: false, flat: false, failed: false, scene: "hero", dark: false, solid: false, closed: false,
-    home: null, minute: 0, plan: "closed", route: 0, guessed: false, tower: null, clinic: null, under: "",
+    home: null, step: 0, minute: 0, plan: "closed", route: 0, guessed: false, tower: null, clinic: null, under: "",
   });
   world: World | null = null;
   city!: City;
@@ -110,7 +110,7 @@ export class Show {
     const mark = this.mark = await loadLandmark(world.heightAt);
     step();
     const made = (plan: "open" | "closed", tone: string) => new Routes(drives, plan, world.heightAt, tone, world.street.uPixel, world.street.uFar);
-    this.runs = { open: made("open", "#1e46f0"), closed: made("closed", "#ff4a2c") };
+    this.runs = { open: made("open", "#0a63d8"), closed: made("closed", "#ff3b2a") };
     this.cars = new Cars(parked, mark.cars, drives, world.heightAt);
     this.fleet = new Fleet(drives, mark.car, world.heightAt);
     this.fleet.mesh.visible = false;
@@ -261,7 +261,7 @@ export class Show {
 
   pickHome(id: number, race = true) {
     const car = this.drives.cars[id], { hospitals } = this.drives;
-    this.facts.set({ home: { id, before: usualMinutes(this.drives, car[1]), after: usualMinutes(this.drives, car[2]), next: hospitals[car[0]].name } });
+    this.facts.set({ home: { id, before: usualMinutes(this.drives, car[1]), after: usualMinutes(this.drives, car[2]), next: hospitals[car[0]].name, bus: this.drives.bus[id] } });
     if (race) this.race();
     this.tag();
   }
@@ -286,7 +286,7 @@ export class Show {
     this.tag();
     if (!this.world) return;
     if (this.trail) { this.world.scene.remove(this.trail.mesh); this.trail.dispose(); }
-    this.trail = new Trail(this.city.routes[which].line, this.world.heightAt, "#ff4a2c", this.world.street.uPixel, 5);
+    this.trail = new Trail(this.city.routes[which].line, this.world.heightAt, "#ff3b2a", this.world.street.uPixel, 5);
     this.world.scene.add(this.trail.mesh);
     gsap.killTweensOf(this.act, "route");
     if (draw) gsap.fromTo(this.act, { route: 0 }, { route: 1, duration: time(1.5), ease: "power2.inOut" }); else this.act.route = 1;
@@ -295,6 +295,7 @@ export class Show {
 
   /** The share of lost minutes each health center would give back. */
   shareOf(clinic: number) { return recovery(this.city, [this.metro], this.city.sites[clinic], { traffic: this.city.traffic }); }
+  stillFar(clinic: number) { return stillOver(this.city, [this.metro], this.city.sites[clinic], RISK, { traffic: this.city.traffic }); }
   pickClinic(which: number) {
     const { act, world } = this, site = this.city.sites[which], change = this.facts.now.clinic !== null;
     if (this.facts.now.clinic === which) return;
@@ -390,7 +391,7 @@ export class Show {
     if (down < 0.2) this.reopened = 0;
     if (!closed && this.started && (down > Math.max(CLOSES, this.reopened && this.reopened + 0.25) || (scene !== "hero" && y > innerHeight * 0.5))) this.close(scene === "hero" ? 0.5 : 0.35);
     this.minute = clamp((this.progress("clock") - 0.08) / 0.84) * LAST_MINUTE;
-    facts.set({ minute: Math.round(this.minute) });
+    facts.set({ minute: Math.round(this.minute), step: Math.min(CARE_STEPS - 1, Math.floor(this.progress("care") * CARE_STEPS)) });
     const dt = Math.min(0.1, ms / 1000), goal = this.target(this.peek ? this.place(this.peek, this.peek === "hero" ? 0 : 0.5) : y), k = MOTION ? 1 - Math.exp(-dt * 8) : 1;
     for (const key of VIEW) this.eye[key] = key === "distance" ? Math.exp(mix(Math.log(this.eye.distance), Math.log(goal.distance), k)) : mix(this.eye[key], goal[key], k);
     const { eye } = this, night = act.night * eye.night * (1 - eye.fix * act.dawn * 0.14);
@@ -422,7 +423,7 @@ export class Show {
     u.uLossFront.value = act.front;
     u.uHeal.value.z = act.heal * eye.fix - 500;
     if (this.cars) { this.cars.group.visible = act.rise > 200; if (act.rise > 200) this.cars.move(eye.distance, !closed && act.shut < 0.5, !MOTION); }
-    if (mark) { mark.group.visible = eye.distance < 9000 && act.rise > 200; this.ambulance(mark); }
+    if (mark) { mark.group.visible = eye.distance < 9000 && act.rise > 200; this.ambulance(mark, world); }
     if (runs) {
       const { open, closed: lost } = runs, shown = act.rise > FAR ? 1 : 0;
       open.uniforms.uFlow.value = eye.flow * (1 - act.loss) * shown;
@@ -451,11 +452,15 @@ export class Show {
     }
   }
 
-  /** The ambulance pulls in, waits under the canopy and leaves. After the closure it stops coming. */
-  private ambulance({ ambulance }: Landmark) {
-    const t = shared.uTime.value % 17, inn = ease(0, 1, clamp(t / 4)), out = clamp((t - 11) / 4) ** 2;
-    ambulance.visible = this.act.shut < 0.5 || (out > 0 && out < 1);
-    ambulance.position.set(MOTION ? mix(-230, -37, inn) + 230 * out : -37, 0, 15 + 10 * (1 - inn) + 10 * Math.min(1, out * 4));
+  /** The ambulance pulls up to the emergency entrance, waits and leaves. After the closure it drives past without stopping. */
+  private ambulance({ group, ambulance }: Landmark, world: World) {
+    const t = shared.uTime.value % 17, inn = ease(0, 1, clamp(t / 4)), out = clamp((t - 11) / 4) ** 2, open = this.act.shut < 0.5;
+    ambulance.visible = open || (MOTION && t < 14);
+    if (open) ambulance.position.set(MOTION ? mix(-230, -61, inn) + 250 * out : -61, 0, 15 + 10 * (1 - inn) + 10 * Math.min(1, out * 4));
+    else ambulance.position.set(mix(-110, 110, t / 14), 0, 13);
+    /* It rides on the road, which is not as flat as the hospital's floor. */
+    const at = group.localToWorld(ambulance.position.clone());
+    ambulance.position.y = world.heightAt(at.x, -at.z) - group.position.y + 0.12;
   }
 
   /** If the first seconds are slow, draw less. */
