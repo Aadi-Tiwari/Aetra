@@ -6,9 +6,11 @@ Live site: **https://aetra-five.vercel.app**
 
 When a hospital closes, the trip to an emergency room gets longer, and for some patients those minutes matter. Aetra shows which neighborhoods lose the most time, what that can mean for people there who have a heart attack, a stroke or no car, and where opening an emergency center would help the most. Then it prints one page for the public hearing and gives you the words to say there.
 
-It is a 3D map you can use. Close the hospital and its lights go out, the ambulance drives past the dark entrance, and every street that ends up farther from an emergency room turns red.
+Scroll, and the hospital goes dark one window at a time. Then a 3D map shows every street that ended up farther from an emergency room, in red.
 
-![The emergency entrance of MetroSouth hospital in a 3D model of Blue Island, with a round button to hold until it closes](docs/front.webp)
+![MetroSouth hospital at dusk with its windows lit and an ambulance at the emergency entrance, under the words "See who loses emergency care when a hospital closes"](docs/front.webp)
+
+The films on the front page are illustrations made with AI, and they say so on the page. The numbers and the maps are not. [How the films were made](#the-films).
 
 ## A closure that really happened
 
@@ -25,7 +27,7 @@ MetroSouth Medical Center in Blue Island, Illinois shut in September 2019. Aetra
 
 ## What it means for patients
 
-![An ambulance passing the dark emergency entrance, next to four counts: 3,200 adults with heart disease, 2,300 who have had a stroke, 1,399 births and 7,000 adults with no reliable ride](docs/patients.webp)
+![An ambulance waiting for a freight train, over four counts: 3,200 adults with heart disease, 2,300 who have had a stroke, 1,399 births and 7,000 adults with no reliable ride](docs/patients.webp)
 
 About 3,200 adults in those neighborhoods have heart disease, 2,300 have had a stroke, 6,000 have asthma and 7,000 have no reliable ride (CDC estimates).
 
@@ -60,24 +62,20 @@ This one is not settled. The closure is called temporary, and Illinois [limits t
 
 ## What you can do on the site
 
-The front page is one 3D city that you move through by scrolling. Along the way you can:
+On the front page you can:
 
-- hold a button to close the hospital
+- scroll, or press a button, to close MetroSouth and open it again
 - see what longer trips mean for four kinds of patients
 - pick any street and race its two drives, before and after, and see the trip by bus
-- drag a clock and watch 686 cars, one for every 100 people, look for an emergency room
-- guess a drive time from the state's report, then check it
 - open an emergency center at five real health centers and see who still loses 10 minutes or more
-- type a sentence and watch it land on the page for the hearing
-- copy a short talk made from the same numbers, with your sentence in it
-
-![The same streets at night after the hospital closed, in red](docs/metrosouth.webp)
+- compare the state's eight drive times with usual traffic, and see how our own times were tested
+- read the three steps to a public hearing, next to the page to bring
 
 The [second page](https://aetra-five.vercel.app/try.html) asks what would happen if your hospital closed. Pick any hospital on maps of Chicago's South Side, San Francisco, Houston, Fresno and New York City, close it, and the streets that end up farther from an emergency room turn red.
 
 ![St. Joseph Medical Center in Houston closed: 331,940 people lose their closest emergency room, and their average drive goes from 7 to 10 minutes](docs/tool.webp)
 
-Every one of those hospitals has a page to print for a hearing. It looks like this:
+Every one of those hospitals has a page to print for a hearing, with room for your own sentence, and a short talk made from the same numbers that you can copy. The page looks like this:
 
 <img src="docs/hearing-page.webp" alt="One-page hearing sheet for MetroSouth" width="420" />
 
@@ -103,7 +101,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5190 for the front page. The tool for closing other hospitals is at `/try.html`. If your computer is set to reduce motion, the camera cuts from place to place instead of flying. Add `?motion=full` to see it move. A browser that can't draw 3D gets still pictures and the same words and controls.
+Open http://localhost:5190 for the front page. The tool for closing other hospitals is at `/try.html`. If your computer is set to reduce motion, the films are still pictures and the camera cuts from place to place instead of flying. Add `?motion=full` to see it all move. A browser that can't draw 3D gets pictures of the maps, with the same words and controls.
 
 ## How it works
 
@@ -111,23 +109,31 @@ Open http://localhost:5190 for the front page. The tool for closing other hospit
 2. **Usual traffic.** Empty-road times are too short. In Chicago they are adjusted with two weeks of public rideshare trips: 2.8 minutes, plus 1.13 times the empty-road time.
 3. **People.** 2020 Census counts, placed at the population center of each census tract.
 4. **The 3D city.** 170,000 building shapes, 67,450 street pieces, water, terrain and trees, all from open data and drawn with three.js. The ground and roofs are aerial photos, sharpest around each of the 64 hospitals, where you can zoom in until you see single cars and lane lines. The open data takes some building heights from the trees above them, so in Chicago and Houston they are checked against public laser scans. Walls, doors and windows are drawn by the graphics card from photos of brick, boards and concrete. Street colors are worked out there too, so a closure shows up right away.
-5. **The hospital.** MetroSouth, its ambulance and the cars are modeled with Python scripts in Blender. The hospital follows its real outline and [seven floors](https://www.loopnet.com/Listing/2310-York-St-Blue-Island-IL/33151784). Its walls, windows and signs are drawn in. The 2,722 parked cars stand where a 2025 aerial photo shows them. The hospital's own lots are nearly empty in that photo, taken more than five years after it closed.
-6. **The 686 cars.** Each one stands for 100 people. Homes are picked at random by population, and every car follows its real shortest route in usual traffic.
+5. **The hospital.** MetroSouth and its ambulance are modeled with Python scripts in Blender. The hospital follows its real outline and [seven floors](https://www.loopnet.com/Listing/2310-York-St-Blue-Island-IL/33151784). Its walls, windows and signs are drawn in.
+6. **The 686 homes.** Each one stands for 100 people. Homes are picked at random by population, and both cars follow the real shortest routes in usual traffic.
 7. **Bus and train.** For each of the 686 homes, a script searches the CTA, Pace and Metra timetables for one weekday, January 12, 2027. It takes the fastest trip for every five minutes from 8 am to 8 pm, walking and waiting included, and keeps the middle one. Ten homes have no such trip.
 
-The site is TypeScript and React, built with Vite. The scroll position sets the camera, the light and the streets, and GSAP moves everything a click sets off.
+The site is TypeScript and React, built with Vite. The scroll position plays the films and moves the camera over the map, and GSAP moves everything a click sets off.
 
 | Folder | What is in it |
 |---|---|
 | `web/` | The site and the packed map files |
 | `web/src/world/` | The 3D city: buildings, streets, light, cars and the hospital |
-| `web/src/front/` | The front page. `shots.ts` lists every camera position, `Show.ts` moves between them |
+| `web/src/front/` | The front page. `Film.tsx` plays the films, `shots.ts` lists the camera positions and `Show.ts` moves between them |
 | `web/src/tool/` | The tool for closing hospitals in five cities |
 | `web/src/shared/model.ts` | Works out the people and minutes for a closure |
 | `web/scripts/` | A browser test that walks the whole site, and the script that renders the still pictures |
-| `models/` | The Blender scripts for the hospital, the ambulance and the cars |
+| `models/` | The Blender scripts for the hospital and the vehicles |
 | `pipeline/` | Scripts that turn the open data into map files |
 | `backend/` | Street network, drive times and the rideshare check |
+
+## The films
+
+The four films on the front page were made on one PC with open models. None of them is real footage, and nobody is shown in them.
+
+- **The hospital closing and opening.** A picture of our own 3D model of MetroSouth was turned into a realistic one with Z-Image. LTX-2.5 filmed the ambulance. A script then switches the windows off one by one, and on again at sunrise.
+- **The ambulance at the train.** Made from a written description. It is not a real crossing.
+- **The empty hearing room.** Made from a written description. It is not a real room.
 
 ## How it was checked
 
@@ -202,7 +208,7 @@ node pack.mjs
 | Buildings, water, place names | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License |
 | Terrain | Mapzen terrain tiles |
 | Aerial photos of the ground and roofs, tree positions | USDA and USGS, [The National Map](https://apps.nationalmap.gov/) (public domain) |
-| The aerial photo around MetroSouth, parked cars | © Cook County, Illinois, [2025 aerial imagery](https://gis.cookcountyil.gov/imagery/rest/services/CookOrtho2025/ImageServer) |
+| The aerial photo around MetroSouth | © Cook County, Illinois, [2025 aerial imagery](https://gis.cookcountyil.gov/imagery/rest/services/CookOrtho2025/ImageServer) |
 | Laser scans for building heights | USGS [3D Elevation Program](https://registry.opendata.aws/usgs-lidar/) (public domain) |
 | Wall material, use and year of each building | Cook County Assessor: [homes](https://datacatalog.cookcountyil.gov/d/x54s-btds) and [parcels](https://datacatalog.cookcountyil.gov/d/pabr-t5kh). Use and year only: [New York City PLUTO](https://data.cityofnewyork.us/d/64uk-42ks), [San Francisco property tax rolls](https://data.sf.gov/d/wv5m-vpq2) |
 | Close-up brick, boards, stone, metal, plaster, concrete, asphalt, grass and roofing, and the sky | [Poly Haven](https://polyhaven.com/license) (CC0) |

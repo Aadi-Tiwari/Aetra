@@ -46,8 +46,6 @@ export class Atlas {
   private dressed = false;
   /** The hospital whose photo is on the ground, or on its way. */
   private spot = "";
-  private slow = 0;
-  private counted = 0;
 
   constructor(canvas: HTMLCanvasElement | null, tags: HTMLElement, quality: number) {
     if (canvas) this.world = new World(canvas, quality);
@@ -70,7 +68,9 @@ export class Atlas {
     if (surfaces) { world.dress(surfaces); this.dressed = true; }
     this.spot = "";
     gsap.killTweensOf(shared.uSpotAt.value);
-    world.show(data);
+    await world.show(data);
+    await world.prepare();
+    if (this.key !== wanted) return false;
     world.hospitals = 1;
     gsap.killTweensOf([world.eye, this.act]);
     Object.assign(this.act, { night: DUSK, loss: 0, front: 0, wave: 0, rise: MOTION ? 0 : FAR });
@@ -147,12 +147,12 @@ export class Atlas {
 
   tick = (_: number, ms: number) => {
     const { world, act } = this;
-    if (!world?.meta || document.hidden) return;
+    if (!world?.meta || world.preparing || document.hidden) return;
     const busy = gsap.isTweening(act) || gsap.isTweening(world.eye) || gsap.isTweening(shared.uSpotAt.value);
     if (busy) this.quiet = 0;
     /* Nothing moves by itself here, so a still map is not drawn again. */
     if (!busy && !world.dirty && ++this.quiet > 3) return;
-    if (busy && ms < 400) { this.slow += ms; if (++this.counted >= 60) { if (this.slow / this.counted > 30) world.simplify(); this.slow = this.counted = 0; } }
+    if (busy) world.watch(ms);
     const u = world.street;
     shared.uNight.value = act.night;
     shared.uRise.value = act.rise;

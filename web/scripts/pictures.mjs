@@ -22,20 +22,17 @@ async function save(page, file, source, quality = 0.8) {
   console.log(file, Math.round((data.length * 0.75) / 1024), "KB");
 }
 const shot = async (page) => `data:image/png;base64,${(await page.screenshot()).toString("base64")}`;
-const bare = (page) => page.addStyleTag({ content: ".page, .tags, .shade, .loader { visibility: hidden !important; } .page * { visibility: hidden !important; } .world { visibility: visible !important; }" });
+const bare = (page) => page.addStyleTag({ content: ".page, .tags, .shade { visibility: hidden !important; } .page * { visibility: hidden !important; } .world { visibility: visible !important; }" });
 
 /* The site lowers its resolution when frames are slow. Pictures always need the full one. */
 const full = (page, world) => page.evaluate((path) => { new Function(`${path}.simplify = () => {}`)(); }, world);
 
 /* name, part of the page, how far through it, what to do there, seconds to wait */
-const VIEWS = [
-  ["open", "hero", 0, "", 2.5], ["closed", "hero", 0, "show.close()", 7], ["care", "care", 0.1, "", 5], ["home", "home", 0.5, "", 9], ["clock-open", "clock", 0.5, "show.setPlan('open')", 2.5],
-  ["clock", "clock", 0.5, "show.setPlan('closed')", 2.5], ["next", "next", 0.5, "", 3], ["guess", "guess", 0.5, "", 3], ["fix", "fix", 0.5, "", 3], ["fixed", "fix", 0.5, "show.pickClinic(0)", 5], ["end", "end", 1, "", 4],
-];
+const VIEWS = [["home", "home", 0.5, "", 9], ["fix", "fix", 0.5, "", 3], ["fixed", "fix", 0.5, "show.pickClinic(0)", 5]];
 async function front(viewport, deviceScaleFactor, suffix, views) {
   const page = await browser.newPage({ viewport, deviceScaleFactor });
   await page.goto(`${base}?motion=full&quality=1`);
-  await page.waitForFunction("window.ready", null, { timeout: 40000 });
+  await page.waitForFunction(() => window.show?.facts.now.ready, null, { timeout: 40000 });
   await bare(page);
   await full(page, "window.show.world");
   for (const [name, scene, at, act, wait] of views) {
@@ -83,8 +80,8 @@ async function map() {
 }
 
 const jobs = {
-  front: () => Promise.all([front({ width: 1600, height: 1000 }, 1, "", VIEWS.slice(0, 5)), front({ width: 1600, height: 1000 }, 1, "", VIEWS.slice(5))]),
-  phone: () => Promise.all([front({ width: 430, height: 860 }, 2, "-phone", VIEWS.slice(0, 5)), front({ width: 430, height: 860 }, 2, "-phone", VIEWS.slice(5))]),
+  front: () => front({ width: 1600, height: 1000 }, 1, "", VIEWS),
+  phone: () => front({ width: 430, height: 860 }, 2, "-phone", VIEWS),
   cities: () => Promise.all([
     city("chicago", "Little Company", { distance: 5200, turn: -34, tilt: 32 }), city("sf", "Zuckerberg", { distance: 4300, turn: -148, tilt: 24, y: 700 }),
     city("houston", "Greater Heights", { distance: 5600, turn: 178, tilt: 30 }), city("fresno", "Community Regional", { distance: 6200, turn: -20, tilt: 42 }), city("nyc", "Lower Manhattan", { distance: 3600, turn: 34, tilt: 23, x: 300, y: 500 }),

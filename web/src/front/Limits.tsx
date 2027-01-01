@@ -12,7 +12,7 @@ const LIMITS = [
 export function Limits() {
   const [open, setOpen] = useState(0);
   return (
-    <section className="solid limits" data-scene="limits" id="limits" aria-labelledby="limits-title">
+    <section className="solid limits" data-light data-scene="limits" id="limits" aria-labelledby="limits-title">
       <Words id="limits-title">What it can't tell you</Words>
       <ul>
         {LIMITS.map(([title, text], i) => (

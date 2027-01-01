@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { gsap, useGSAP } from "../shared/gsap.ts";
 import { useLoaded, useNear } from "../shared/hooks.ts";
 import { json } from "../shared/load.ts";
-import { MOTION } from "../shared/motion.ts";
-import { clamp } from "../shared/numbers.ts";
+import { usual } from "../shared/model.ts";
 import { Words } from "../ui/Words.tsx";
+import { useBlueIsland } from "./useBlueIsland.ts";
 
 type Point = [estimate: number, real: number];
-const MOST = 42, LAST = 40, CLOSE = 3;
+const MOST = 42, LAST = 40, CLOSE = 3, LOW = 8, HIGH = 28;
 const load = () => json<{ points: Point[] }>("trips.json").then((f) => f.points);
 const COLOURS = { grid: "#22405a", text: "#a9c3d8", dot: "#6db3ff", miss: "#ff6a5a", line: "#ffffff" };
+const at = (m: number) => (m - LOW) / (HIGH - LOW), short = (name: string) => name.replace(" Hospital", "").replace(" Medical Center", "").replace("Advocate ", "");
 
-/** Every test route as a dot: our estimate across, the real average trip up. `run` slides them from a perfect guess to the truth. */
-function draw(canvas: HTMLCanvasElement, points: Point[], { run, chosen, misses }: { run: number; chosen: number; misses: boolean }) {
+/** Every test route as a dot: our estimate across, the real average trip up. Routes that were far off stand out. */
+function draw(canvas: HTMLCanvasElement, points: Point[], chosen: number) {
   const pen = canvas.getContext("2d");
   if (!pen) return [];
   const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -20,7 +20,7 @@ function draw(canvas: HTMLCanvasElement, points: Point[], { run, chosen, misses 
   pen.setTransform(dpr, 0, 0, dpr, 0, 0);
   pen.clearRect(0, 0, w, h);
   const left = 34, right = w - 8, top = 10, bottom = h - 30, x = (v: number) => left + (v / MOST) * (right - left), y = (v: number) => bottom - (v / MOST) * (bottom - top);
-  const at = points.map(([e, r], i) => { const t = clamp(run * 1.5 - ((i * 0.618) % 1) * 0.5), k = 1 - (1 - t) ** 3; return [x(e * Math.min(1, run * 4)), y((e + (r - e) * k) * Math.min(1, run * 4))] as const; });
+  const spots = points.map(([e, r]) => [x(e), y(r)] as const);
   pen.font = "500 15px 'Mona Sans Variable', sans-serif";
   pen.lineWidth = 1;
   for (let v = 0; v <= LAST; v += 10) {
@@ -33,36 +33,26 @@ function draw(canvas: HTMLCanvasElement, points: Point[], { run, chosen, misses 
   const dots = (off: boolean, colour: string, alpha: number, r: number) => {
     pen.fillStyle = colour;
     pen.globalAlpha = alpha;
-    points.forEach(([e, real], i) => { if (Math.abs(e - real) > CLOSE !== off) return; pen.beginPath(); pen.arc(at[i][0], at[i][1], r, 0, 7); pen.fill(); });
+    points.forEach(([e, real], i) => { if (Math.abs(e - real) > CLOSE !== off) return; pen.beginPath(); pen.arc(spots[i][0], spots[i][1], r, 0, 7); pen.fill(); });
   };
-  dots(false, COLOURS.dot, misses ? 0.18 : 0.6, 2.7);
-  dots(true, misses ? COLOURS.miss : COLOURS.dot, misses ? 0.95 : 0.6, misses ? 3.2 : 2.7);
+  dots(false, COLOURS.dot, 0.5, 2.7);
+  dots(true, COLOURS.miss, 0.85, 3);
   pen.globalAlpha = 1;
   pen.strokeStyle = COLOURS.line;
   pen.lineWidth = 2;
-  pen.beginPath(); pen.moveTo(x(0), y(0)); pen.lineTo(x(MOST * Math.min(1, run * 3)), y(MOST * Math.min(1, run * 3))); pen.stroke();
-  if (chosen >= 0) { pen.beginPath(); pen.moveTo(at[chosen][0], y(points[chosen][0])); pen.lineTo(at[chosen][0], at[chosen][1]); pen.stroke(); pen.beginPath(); pen.arc(at[chosen][0], at[chosen][1], 7, 0, 7); pen.stroke(); }
-  return at;
+  pen.beginPath(); pen.moveTo(x(0), y(0)); pen.lineTo(x(MOST), y(MOST)); pen.stroke();
+  if (chosen >= 0) { const [cx, cy] = spots[chosen]; pen.beginPath(); pen.moveTo(cx, y(points[chosen][0])); pen.lineTo(cx, cy); pen.stroke(); pen.beginPath(); pen.arc(cx, cy, 7, 0, 7); pen.stroke(); }
+  return spots;
 }
 
-export function Checks() {
-  const box = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), spots = useRef<(readonly [number, number])[]>([]), run = useRef({ v: MOTION ? 0 : 1 });
-  const points = useLoaded(load, useNear(box, "900px", true));
-  const [chosen, setChosen] = useState(-1), [misses, setMisses] = useState(false);
-  const paint = useCallback(() => { if (canvas.current && points) spots.current = draw(canvas.current, points, { run: run.current.v, chosen, misses }); }, [points, chosen, misses]);
-
+function Trips() {
+  const canvas = useRef<HTMLCanvasElement>(null), spots = useRef<(readonly [number, number])[]>([]), points = useLoaded(load, true), [chosen, setChosen] = useState(-1);
+  const paint = useCallback(() => { if (canvas.current && points) spots.current = draw(canvas.current, points, chosen); }, [points, chosen]);
   useEffect(() => {
     void document.fonts.ready.then(paint);
     addEventListener("resize", paint);
     return () => removeEventListener("resize", paint);
   }, [paint]);
-  useGSAP(() => {
-    if (!MOTION || !points) return;
-    const paintNow = () => dispatchEvent(new Event("aetra-dots"));
-    gsap.to(run.current, { v: 1, ease: "none", onUpdate: paintNow, scrollTrigger: { trigger: canvas.current, start: "top 85%", end: "center 45%", scrub: 0.5 } });
-  }, { dependencies: [points] });
-  useEffect(() => { addEventListener("aetra-dots", paint); return () => removeEventListener("aetra-dots", paint); }, [paint]);
-
   const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const b = e.currentTarget.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
     let best = -1, near = 24;
@@ -70,17 +60,42 @@ export function Checks() {
     setChosen(best);
   };
   return (
-    <section className="solid checks" data-scene="checks" id="checks" ref={box} aria-labelledby="checks-title">
+    <>
+      <canvas ref={canvas} role="img" aria-label="Scatter chart. The dots follow the perfect-estimate line closely from 5 to 35 minutes." onPointerMove={point} onPointerDown={point} onPointerLeave={() => setChosen(-1)} />
+      <p className="read">{points && chosen >= 0 ? `We estimated ${points[chosen][0].toFixed(0)} minutes. Real trips took ${points[chosen][1].toFixed(0)}.` : "Point at a dot, or tap one, to see its minutes."}</p>
+      <figcaption>Up: minutes the trips really took. Across: minutes we estimated. Each dot is one of 1,919 routes. Red ones were off by more than 3 minutes.</figcaption>
+    </>
+  );
+}
+
+/** Where the state's own drive times fall short, and how ours were tested. */
+export function Checks() {
+  const box = useRef<HTMLElement>(null), blue = useBlueIsland(useNear(box, "900px", true)), [test, setTest] = useState(false);
+  const traffic = blue?.city.traffic, routes = blue?.city.routes ?? [], [first] = routes, real = traffic && first ? Math.round(usual(traffic, first.clear_minutes)) : null;
+  return (
+    <section className="solid night checks" data-scene="checks" id="checks" ref={box} aria-labelledby="checks-title">
       <div className="text">
-        <Words id="checks-title">Checked against 26,194 real trips</Words>
-        <p>Two weeks of Chicago rideshare trips showed how much longer real drives take than empty roads. We tested on two later weeks the map had never seen.</p>
-        <p>It was off by <strong>1.9 minutes</strong> on average, and within 3 minutes on 80% of routes.</p>
-        <p className="actions"><button type="button" className="plain" id="misses" aria-pressed={misses} onClick={() => setMisses(!misses)}>{misses ? "Show all routes" : "Show where it missed"}</button></p>
+        {/* The key makes it a new heading once the numbers are in. A split heading would put its old words back. */}
+        <Words key={real} id="checks-title">{real ? `The state's report said ${first.state_minutes} minutes. It takes about ${real}.` : "The state's report left minutes out"}</Words>
+        <p>That is the drive from MetroSouth to Ingalls, the next hospital south. The report's number matches our map with no other cars on the road. All eight drives it lists take longer in usual traffic.</p>
+        <p>We tested our times on <strong>26,194</strong> later rideshare trips the map had never seen. They were off by <strong>1.9 minutes</strong> on average, and within 3 minutes on 80% of routes.</p>
+        <div className="switch" role="group" aria-label="Chart">
+          <button type="button" aria-pressed={!test} onClick={() => setTest(false)}>The report's eight drives</button>
+          <button type="button" aria-pressed={test} onClick={() => setTest(true)}>Our test</button>
+        </div>
       </div>
       <figure>
-        <canvas ref={canvas} role="img" aria-label="Scatter chart. The dots follow the perfect-estimate line closely from 5 to 35 minutes." onPointerMove={point} onPointerDown={point} onPointerLeave={() => setChosen(-1)} />
-        <p className="read">{points && chosen >= 0 ? `We estimated ${points[chosen][0].toFixed(0)} minutes. Real trips took ${points[chosen][1].toFixed(0)}.` : misses ? "Orange routes were off by more than 3 minutes." : "Point at a dot, or tap one, to see its minutes."}</p>
-        <figcaption>Up: minutes the trips really took. Across: minutes we estimated. Each dot is one of 1,919 routes, and a dot on the line is a perfect estimate.</figcaption>
+        {test ? <Trips /> : traffic && (
+          <>
+            <ul className="eight">
+              {routes.map((r) => {
+                const m = usual(traffic, r.clear_minutes);
+                return <li key={r.name} style={{ "--from": at(r.state_minutes), "--to": at(m) } as React.CSSProperties}><span>{short(r.name)}</span><i /><b>{r.state_minutes}</b><b className="real">{Math.round(m)}</b></li>;
+              })}
+            </ul>
+            <figcaption>Minutes from MetroSouth to each hospital. White is the state's report, red is usual traffic on our map.</figcaption>
+          </>
+        )}
       </figure>
     </section>
   );

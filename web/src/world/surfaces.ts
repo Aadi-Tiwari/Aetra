@@ -1,7 +1,7 @@
 /* Close-up surfaces, leaves and skies, ready for the graphics card. */
 
 import * as THREE from "three";
-import type { CityData, Surfaces } from "../shared/load.ts";
+import type { CityData, Photo, Surfaces } from "../shared/load.ts";
 import { shared } from "./shared.ts";
 
 const LAYERS = 11;
@@ -23,8 +23,12 @@ function stack(image: HTMLImageElement, anisotropy: number) {
   return texture;
 }
 
-export function photograph(image: HTMLImageElement, anisotropy = 1) {
+export function photograph(image: Photo, anisotropy = 1) {
   const texture = new THREE.Texture(image);
+  /* An unpacked photo was already turned over when it was loaded. */
+  texture.flipY = image instanceof HTMLImageElement;
+  /* The graphics card has its own copy after that, so this one (64 MB for a big photo) can go. */
+  if (image instanceof ImageBitmap) texture.onUpdate = () => image.close();
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = anisotropy;
   texture.needsUpdate = true;
@@ -45,13 +49,12 @@ export function setSurfaces(from: Surfaces, anisotropy: number) {
 }
 
 /** The aerial photos of one city. Without a close one, the middle one is used again. */
-export function setPhotos({ meta, wide, core, near }: CityData, anisotropy: number) {
-  const w = photograph(wide, anisotropy), c = photograph(core, anisotropy), n = near ? photograph(near, anisotropy) : null;
+export const cityPhotos = ({ wide, core, near }: CityData, anisotropy: number) => [wide, core, ...(near ? [near] : [])].map((p) => photograph(p, anisotropy));
+export function setPhotos({ meta }: CityData, [w, c, n]: THREE.Texture[]) {
   shared.uWide.value = w;
   shared.uCore.value = c;
   shared.uNear.value = n ?? c;
   shared.uReaches.value.set(meta.half, meta.core, n ? 700 : meta.core);
-  return n ? [w, c, n] : [w, c];
 }
 
 /** What windows and water mirror: the sky above, the town's own colour below. */

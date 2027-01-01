@@ -3,13 +3,13 @@
 import * as THREE from "three";
 import { N8AOPostPass } from "n8ao";
 import { BloomEffect, EffectComposer, EffectPass, NoiseEffect, BlendFunction, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from "postprocessing";
-import type { CityData, Surfaces } from "../shared/load.ts";
+import type { CityData, Photo, Surfaces } from "../shared/load.ts";
 import type { Meta } from "../shared/model.ts";
 import { makeBuildings, makeOutlines } from "./buildings.ts";
 import { makeGround, makeTrees, readLand } from "./nature.ts";
 import { type Uniforms, shared } from "./shared.ts";
 import { Streets, streetUniforms } from "./streets.ts";
-import { photograph, reflection, setPhotos, setSurfaces } from "./surfaces.ts";
+import { cityPhotos, photograph, reflection, setPhotos, setSurfaces } from "./surfaces.ts";
 
 /** Where the camera looks: a point on the map, then how far away, from which side and how steeply. */
 export interface Eye { x: number; y: number; distance: number; turn: number; tilt: number; shift: number; lift: number }
@@ -22,6 +22,10 @@ const LIGHT = {
 };
 /** Half the width, in metres, of the photo that lies around one hospital. */
 const SPOT = 350;
+/* What is drawn at each step down: most pixels, samples per edge, and how much of the trees. A 4K screen has 8 million pixels, more than the eye needs from a moving map. */
+const STEPS = [{ pixels: 5e6, edges: 2, trees: 1 }, { pixels: 3.7e6, edges: 2, trees: 1 }, { pixels: 2.1e6, edges: 0, trees: 0.5 }];
+/** Milliseconds. Slower than this and movement looks rough. */
+const SLOW = 20;
 const SUN = new THREE.Vector3(-0.52, 0.42, 0.7).normalize();
 const { degToRad, lerp, smoothstep } = THREE.MathUtils;
 
@@ -46,7 +50,11 @@ export class World {
   width = 1;
   height = 1;
   private level = 0;
+  private gaps: number[] = [];
   private composer: EffectComposer;
+  #warm = false;
+  /** True while the programs are being built. Drawing then would freeze the page. */
+  preparing = false;
   private ao: N8AOPostPass | null = null;
   private bloom = new BloomEffect({ intensity: 0, luminanceThreshold: 0.85, luminanceSmoothing: 0.25, radius: 0.72, mipmapBlur: true });
   private sun = new THREE.DirectionalLight("#ffffff", 3);
@@ -89,7 +97,7 @@ export class World {
     back.frustumCulled = false;
     back.renderOrder = -10;
     this.scene.add(back, this.sun, this.sun.target, this.sky);
-    this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: quality > 0.5 ? 4 : 0 });
+    this.composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: quality > 0.5 ? STEPS[0].edges : 0 });
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     if (quality > 0.5) {
       this.ao = new N8AOPostPass(this.scene, this.camera, 1, 1);
@@ -103,17 +111,25 @@ export class World {
     this.resize();
   }
 
-  /* Slow computer: drop the soft shading first, then half the trees and some sharpness. */
+  /** Counts the time between two frames of a movement, and draws less when most of them are late. One long wait doesn't count. */
+  watch(ms: number) {
+    if (ms > 400 || this.gaps.push(ms) < 40) return;
+    const usual = this.gaps.sort((a, b) => a - b)[20];
+    this.gaps = [];
+    if (usual > SLOW && this.level < STEPS.length - 1) this.simplify();
+  }
+  /* The soft shading goes first, then sharpness and half the trees. */
   simplify() {
-    this.level++;
+    const { trees, edges } = STEPS[Math.min(++this.level, STEPS.length - 1)];
     if (this.ao) this.ao.enabled = false;
-    if (this.level > 1) for (const { geometry } of this.trees) (geometry as THREE.InstancedBufferGeometry).instanceCount = Math.ceil((geometry as THREE.InstancedBufferGeometry).instanceCount / 2);
+    this.composer.multisampling = Math.min(this.composer.multisampling, edges);
+    if (trees < 1 && this.level < STEPS.length) for (const { geometry } of this.trees) (geometry as THREE.InstancedBufferGeometry).instanceCount = Math.ceil((geometry as THREE.InstancedBufferGeometry).instanceCount * trees);
     this.resize();
   }
 
   /** Returns whether anything changed. */
   resize(w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, sharp = 0) {
-    const most = [this.quality > 0.6 ? 1.75 : 1.25, 1, 0.7][Math.min(2, this.level)], ratio = sharp || Math.min(devicePixelRatio || 1, most), size = `${w}:${h}:${ratio}`;
+    const { pixels } = STEPS[Math.min(this.level, STEPS.length - 1)], most = Math.min(this.quality > 0.6 ? 1.75 : 1.25, Math.sqrt(pixels / (w * h))), ratio = sharp || Math.min(devicePixelRatio || 1, most), size = `${w}:${h}:${ratio}`;
     if (size === this.size) return false;
     this.size = size;
     this.renderer.setPixelRatio(ratio);
@@ -133,7 +149,10 @@ export class World {
   }
 
   /** Builds a city. `own` hides the packed shape of a building that has its own model. */
-  show(data: CityData, own: (x: number, y: number, flag: number) => boolean = () => false) {
+  async show(data: CityData, own: (x: number, y: number, flag: number) => boolean = () => false) {
+    const smooth = this.renderer.capabilities.getMaxAnisotropy(), photos = cityPhotos(data, smooth);
+    /* One photo at a time goes to the graphics card, with a frame in between, so nothing freezes. */
+    for (const photo of photos) { this.renderer.initTexture(photo); await new Promise((next) => setTimeout(next)); }
     this.drop();
     const { meta } = data, group = this.group = new THREE.Group();
     this.meta = meta;
@@ -142,8 +161,9 @@ export class World {
     shared.uLand.value = land.texture;
     shared.uHalf.value = this.street.uEdge.value = meta.half;
     shared.uUnit.value = meta.unit;
-    const smooth = this.renderer.capabilities.getMaxAnisotropy(), ground = makeGround(data, smooth);
-    this.textures = [land.texture, ground.map, ...setPhotos(data, smooth)];
+    const ground = makeGround(data, smooth);
+    this.textures = [land.texture, ground.map, ...photos];
+    setPhotos(data, photos);
     this.trees = makeTrees(data, this.quality);
     this.streets = new Streets(data, this.street);
     group.add(ground.mesh, ...makeBuildings(data, this.quality, this.marks, own), makeOutlines(data, this.heightAt, this.marks, own), ...this.trees, ...this.streets.meshes);
@@ -153,7 +173,7 @@ export class World {
   }
 
   /** Lays the sharpest photo over the blocks around a place. */
-  lay(image: HTMLImageElement, x: number, y: number, shown = 1) {
+  lay(image: Photo, x: number, y: number, shown = 1) {
     this.lift();
     this.spot = photograph(image, this.renderer.capabilities.getMaxAnisotropy());
     /* Sent to the graphics card now, so the first frame that shows it is not late. */
@@ -249,6 +269,31 @@ export class World {
       level = this.heightAt(x, y);
     }
     return { x, y };
+  }
+
+  /**
+   * The graphics card builds its drawing programs in the background. Drawing right away would freeze the page for
+   * about two seconds on a first visit. They are built for the buffer the scene is really drawn into.
+   */
+  async prepare() {
+    const { renderer } = this, before = renderer.getRenderTarget();
+    this.preparing = true;
+    this.#light();
+    this.#aim();
+    renderer.setRenderTarget(this.composer.inputBuffer);
+    const built = renderer.compileAsync(this.scene, this.camera);
+    renderer.setRenderTarget(before);
+    await built;
+    if (!this.#warm) await this.#warmPasses();
+    this.preparing = false;
+  }
+
+  /** The effects after the scene are built one at a time, with a frame in between. Nothing reaches the screen yet. */
+  async #warmPasses() {
+    this.#warm = true;
+    const passes = this.composer.passes.filter((pass) => pass.enabled);
+    for (const pass of passes) pass.enabled = false;
+    for (const pass of passes) { pass.enabled = true; this.composer.render(); await new Promise((next) => setTimeout(next)); }
   }
 
   draw() {

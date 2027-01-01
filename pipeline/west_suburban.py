@@ -17,11 +17,14 @@ KM = np.array([111.2 * np.cos(np.radians(PLACE[1])), 111.2])
 SMOOTH = 3  # drawn this much larger and shrunk
 PAPER, STREET, INK = (241, 246, 250), (203, 215, 224), (16, 24, 32)
 LOW, HIGH = np.array([240, 150, 140]), np.array([184, 26, 18])
+# On the dark front page, more minutes are brighter.
+NIGHT = {"paper": (11, 20, 28), "street": (43, 60, 76), "low": np.array([112, 38, 36]), "high": np.array([255, 78, 62])}
+DAY = {"paper": PAPER, "street": STREET, "low": LOW, "high": HIGH}
 # The city tracts here start with the number of their community area. Checked against the city's map and the Census.
 AREAS = {"1703119": ("Chicago", "Belmont Cragin"), "1703125": ("Chicago", "Austin"), "1703181": ("Oak Park", "")}
 
 
-def draw(region, lost, across, size, middle=(0, 0), names=()):
+def draw(region, lost, across, size, middle=(0, 0), names=(), look=DAY):
     """The streets in a picture `across` km wide, red where an emergency room is now farther away."""
     w, h = size[0] * SMOOTH, size[1] * SMOOTH
 
@@ -29,7 +32,7 @@ def draw(region, lost, across, size, middle=(0, 0), names=()):
         d = ((np.asarray(lonlat) - PLACE) * KM - middle) / across
         return np.stack([(d[..., 0] + 0.5) * w, h / 2 - d[..., 1] * w], -1)
 
-    image = Image.new("RGB", (w, h), PAPER)
+    image = Image.new("RGB", (w, h), look["paper"])
     pen = ImageDraw.Draw(image)
     ends = region.edges[:, :2].astype(int)
     xy = at(region.coords)[ends]
@@ -39,7 +42,7 @@ def draw(region, lost, across, size, middle=(0, 0), names=()):
     for i in np.flatnonzero(seen)[np.argsort(added[seen])]:
         k = min(1, added[i] / 4)
         gray = added[i] < 0.25
-        colour = STREET if gray else tuple((LOW + (HIGH - LOW) * k).astype(int))
+        colour = look["street"] if gray else tuple((look["low"] + (look["high"] - look["low"]) * k).astype(int))
         pen.line([tuple(p) for p in xy[i]], fill=colour, width=max(2, round(thin if gray else thin * (1.5 + k))))
     font = ImageFont.load_default(26 * SMOOTH)
     for name, place, shut in names:
@@ -72,7 +75,7 @@ def main():
         tracts.append([*row[:4], *(round(float(v), 2) for v in t4[:, n]), *(int(v) for v in i4[:, n]), *AREAS[t["id"][:7]], *row[14:]])
 
     public, edge = ROOT / "web" / "public", 13.2
-    draw(region, lost, edge, (1100, 1100)).save(public / "west-suburban.webp", quality=82)
+    draw(region, lost, edge, (1100, 1100), look=NIGHT).save(public / "west-suburban.webp", quality=82)
     short = {"Loretto Hospital": "Loretto", "Rush Oak Park Hospital": "Rush Oak Park", "Community First Medical Center": "Community First", "Loyola Gottlieb Memorial Hospital": "Gottlieb", "Humboldt Park Health": "Humboldt Park", "Loyola University Medical Center": "Loyola"}
     names = [("West Suburban, closed", PLACE, True), *((short[h["name"]], (h["lon"], h["lat"]), False) for h in open_now if h["name"] in short)]
     draw(region, lost, 23, (1424, 510), (0, 0.65), names).save(public / "west-suburban-map.webp", quality=84)

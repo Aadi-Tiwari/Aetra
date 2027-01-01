@@ -7,7 +7,7 @@ import { useFact, useShow } from "./context.ts";
 
 /** One home and its two drives, before and after. Both cars leave together. */
 export function Home() {
-  const show = useShow(), home = useFact((f) => f.home), flat = useFact((f) => f.flat), box = useRef<HTMLDivElement>(null);
+  const show = useShow(), home = useFact((f) => f.home), flat = useFact((f) => f.flat), failed = useFact((f) => f.failed), box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!home) return;
     const cars = box.current?.querySelectorAll<HTMLElement>("i") ?? [];
@@ -23,7 +23,7 @@ export function Home() {
       <div className="stick">
         <div className="words" data-words>
           <Words id="home-title">One home, two trips to the ER</Words>
-          <p>{flat ? "Press Another home to try a different street." : "Pick any street on the map to move the home there."} Both cars leave at the same time.</p>
+          <p>{failed ? "The live map did not load. Reload the page to try again." : `${flat ? "Press Another home to try a different street." : "Pick any street on the map to move the home there."} Both cars leave at the same time.`}</p>
           {home && (
             <div className="race" ref={box}>
               <div className="lane open"><p><span>MetroSouth, when it was open</span><strong><b>{Math.round(home.before)}</b> min</strong></p><div><i /></div></div>
@@ -34,7 +34,7 @@ export function Home() {
               <p className="hide" role="status">From this home, the drive went from {Math.round(home.before)} to {Math.round(home.after)} minutes.</p>
             </div>
           )}
-          <p className="actions"><Button id="another" onClick={() => show.anotherHome()}>Another home</Button><button type="button" className="plain" onClick={() => show.race()}>Race again</button></p>
+          {home && <p className="actions"><Button id="another" onClick={() => show.anotherHome()}>Another home</Button><button type="button" className="plain" onClick={() => show.race()}>Race again</button></p>}
         </div>
       </div>
     </section>

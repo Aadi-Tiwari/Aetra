@@ -1,8 +1,6 @@
-"""Finds the parked cars in the sharp photo around MetroSouth, so the page can stand 3D ones in the same places.
+"""Paints the parked cars out of the sharp photo around MetroSouth, so no flat cars lie on the 3D ground.
 
-A small vehicle model that was trained on aerial photos gives every car's place, angle and size. The flat cars are
-then painted out of the photo. The hospital closed in 2019, so most of its own lots are empty here. Run photo.py
-again afterwards.
+A small vehicle model that was trained on aerial photos finds every car. Run photo.py again afterwards.
 
     uv run --no-project --with ultralytics --with scipy python ../pipeline/parked.py   (run from backend/)
 """
@@ -18,7 +16,7 @@ from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "pipeline"))
-from photo import CACHE, NEAR, OUT  # noqa: E402
+from photo import CACHE, NEAR  # noqa: E402
 
 MODEL = "yolo11m-obb.pt"  # downloaded on first use
 SIZE = 8192
@@ -76,9 +74,4 @@ if __name__ == "__main__":
     photo = Image.open(CACHE / "photo_chicago_county.jpg").convert("RGB")
     cars = vehicles(photo, model)
     print(len(cars), "parked cars")
-    out = np.zeros(len(cars), dtype=[("p", "<i2", 2), ("a", "u1"), ("c", "u1", 3)])
-    out["p"] = np.round(cars[:, :2] * 40)
-    out["a"] = np.round((cars[:, 4] % (2 * np.pi)) / (2 * np.pi) * 255)
-    out["c"] = cars[:, 5:8].clip(0, 255)
-    (OUT / "chicago" / "parked.bin").write_bytes(out.tobytes())
     paint_out(photo, cars).save(CACHE / "photo_chicago_county_clear.jpg", quality=95)

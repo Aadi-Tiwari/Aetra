@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { glide } from "../src/shared/numbers.ts";
-import { arrivedBy, averageFor, type DrivesFile, lineFor, placeAt, usualMinutes } from "../src/shared/drives.ts";
+import { type DrivesFile, lineFor, placeAt, type Plan, usualMinutes } from "../src/shared/drives.ts";
 
 const file = JSON.parse(readFileSync(new URL("../public/data/drives.json", import.meta.url), "utf8")) as DrivesFile;
+const arrivedBy = (file: DrivesFile, plan: Plan, minute: number) => file.cars.filter((car) => usualMinutes(file, lineFor(car, plan)) <= minute).length;
+const averageFor = (file: DrivesFile, plan: Plan) => file.cars.reduce((s, car) => s + usualMinutes(file, lineFor(car, plan)), 0) / file.cars.length;
 
 test("one car for every 100 of the 68,556 people", () => {
   assert.equal(file.people, 100);

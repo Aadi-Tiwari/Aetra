@@ -5,7 +5,6 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { asset } from "../shared/motion.ts";
-import type { CarShape } from "./parked.ts";
 import { DETAIL, patch, tone } from "./shared.ts";
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -49,7 +48,7 @@ function looks(): Record<string, THREE.Material> {
   };
 }
 
-export interface Landmark { group: THREE.Group; ambulance: THREE.Group; car: THREE.BufferGeometry; cars: CarShape[] }
+export interface Landmark { group: THREE.Group; ambulance: THREE.Group; car: THREE.BufferGeometry }
 
 export async function loadLandmark(heightAt: (x: number, y: number) => number): Promise<Landmark> {
   const [hospital, vehicles] = await Promise.all(["hospital", "vehicles"].map(model)), look = looks();
@@ -66,10 +65,8 @@ export async function loadLandmark(heightAt: (x: number, y: number) => number): 
   group.position.set(3, heightAt(40, -60), 65);
   group.rotation.y = -Math.PI / 2;
   const joined = (name: string, colourOf: (material: string) => [number, number, number]) => mergeGeometries(pieces(vehicles.getObjectByName(name), colourOf));
-  const made = { paint: [1, 0, 0], light_white: [0, 1, 0], light_red: [0, 0, 1] } as Record<string, [number, number, number]>;
   return {
     group, ambulance, car: joined("map_car", (m) => (m === "map_dark" ? [0.16, 0.16, 0.16] : [1, 1, 1])),
-    cars: ["sedan", "suv", "hatch"].map((name) => joined(name, (m) => made[m] ?? [0, 0, 0])),
   };
 }
 

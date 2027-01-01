@@ -40,7 +40,7 @@ export function Cities() {
     gsap.fromTo(".cities img", { xPercent: -7 }, { xPercent: 7, ease: "none", scrollTrigger: { trigger: row.current, start: "top bottom", end: "bottom top", scrub: true } });
   }, { scope: row });
   return (
-    <section className="solid cities" data-scene="cities" id="towns" aria-labelledby="towns-title">
+    <section className="solid cities" data-light data-scene="cities" id="towns" aria-labelledby="towns-title">
       <div className="text"><Words id="towns-title">Five cities to try</Words><p>Pick a city and close a hospital in it. You see who ends up farther from an emergency room, and get a page to print.</p></div>
       <ul ref={row} data-cursor="Drag, or click a city">
         {CITIES.map(([id, name]) => (

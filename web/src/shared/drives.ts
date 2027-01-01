@@ -25,5 +25,3 @@ export function placeAt(file: Pick<DrivesFile, "start" | "slope">, line: Line, m
   return { x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k, angle: Math.atan2(y1 - y0, x1 - x0), done: minute >= all };
 }
 
-export const arrivedBy = (file: DrivesFile, plan: Plan, minute: number) => file.cars.filter((car) => usualMinutes(file, lineFor(car, plan)) <= minute).length;
-export const averageFor = (file: DrivesFile, plan: Plan) => file.cars.reduce((s, car) => s + usualMinutes(file, lineFor(car, plan)), 0) / file.cars.length;
