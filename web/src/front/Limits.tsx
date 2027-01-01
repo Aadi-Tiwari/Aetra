@@ -7,6 +7,7 @@ const LIMITS = [
   ["Whether the next hospital has room", "Aetra knows how far away the next emergency room is, but it does not know how many beds or nurses are free there. The closest one can still have a long wait, especially after it takes in another hospital's patients. That is why the hearing page asks if the next hospital has agreed in writing to take more people."],
   ["How long the bus took in 2019", "Bus and train times come from the January 2027 weekday timetable, because the 2019 one is no longer posted. They compare the trip today with the trip you would have today if MetroSouth were still open. Routes may have changed since it closed, so the real trips in 2019 could have been shorter or longer."],
   ["Usual traffic outside Chicago", "Only the Chicago times are adjusted with real rideshare trips. San Francisco, Houston, Fresno and New York City show how long a drive takes with no other cars on the road, so real drives take longer. You can still use them to see which neighborhoods would lose the most time."],
+  ["People in the next county", "Each map counts the people of one county, or of New York City. Where an emergency room in the next county could be the closest one, that room and the streets to it are included. The people who live across that line are not counted, so a hospital near the edge serves more people than the map says."],
 ] as const;
 
 export function Limits() {

@@ -61,7 +61,7 @@ function Trips() {
   };
   return (
     <>
-      <canvas ref={canvas} role="img" aria-label="Scatter chart. The dots follow the perfect-estimate line closely from 5 to 35 minutes." onPointerMove={point} onPointerDown={point} onPointerLeave={() => setChosen(-1)} />
+      <canvas ref={canvas} role="img" aria-label="Scatter chart. The dots follow the perfect-estimate line closely up to about 20 minutes. Longer trips are further off." onPointerMove={point} onPointerDown={point} onPointerLeave={() => setChosen(-1)} />
       <p className="read">{points && chosen >= 0 ? `We estimated ${points[chosen][0].toFixed(0)} minutes. Real trips took ${points[chosen][1].toFixed(0)}.` : "Point at a dot, or tap one, to see its minutes."}</p>
       <figcaption>Up: minutes the trips really took. Across: minutes we estimated. Each dot is one of 1,919 routes. Red ones were off by more than 3 minutes.</figcaption>
     </>

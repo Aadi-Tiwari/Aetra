@@ -80,12 +80,12 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
 }`;
 const LAMP_FRAGMENT = /* glsl */ `
-uniform float uNight, uRise, uFar, uLoss; varying vec2 vAt, vPlace; varying float vDepth, vBig, vWide;
+uniform float uNight, uRise, uFar, uLoss, uEdge, uBrink; varying vec2 vAt, vPlace; varying float vDepth, vBig, vWide;
 void main() {
   float d = length(vPlace), shown = smoothstep(0.0, 260.0 + d * 0.12, uRise + 500.0 - d);
   float x = (fract(vAt.x / 42.0) - 0.5) * 42.0, fine = fwidth(vAt.x), pool = exp(-(x * x + vAt.y * vAt.y) / 62.0) * 1.0;
   float line = 0.22 * exp(-vAt.y * vAt.y / (vWide * vWide * 0.16));
-  float light = mix(pool, line, smoothstep(1.5, 6.0, fine)) * (0.8 + 0.7 * vBig) * (1.0 - 0.8 * uLoss * smoothstep(1.5, 6.0, fine)) * uNight * shown * (1.0 - smoothstep(uFar * 0.35, uFar * 0.9, vDepth));
+  float light = mix(pool, line, smoothstep(1.5, 6.0, fine)) * (0.8 + 0.7 * vBig) * (1.0 - 0.8 * uLoss * smoothstep(1.5, 6.0, fine)) * smoothstep(0.5, 1.0, uNight) * shown * (1.0 - smoothstep(uFar * 0.35, uFar * 0.9, vDepth)) * (1.0 - smoothstep(uBrink, uBrink * 0.5 + 0.5, max(abs(vPlace.x), abs(vPlace.y)) / uEdge));
   if (light < 0.004) discard;
   gl_FragColor = vec4(vec3(1.0, 0.68, 0.38) * light * 3.4, 1.0);
 }`;
@@ -107,6 +107,8 @@ export type StreetUniforms = ReturnType<typeof streetUniforms>;
 
 /* Each record is 32 bytes: two points, four times for each end, three hospital numbers for each end, road type. */
 const STEP = 32, HALF = STEP / 2;
+/** Stands for the minutes where no road leads to a hospital. */
+const NEVER = 65535;
 
 export class Streets {
   meshes: THREE.Mesh[];
@@ -173,22 +175,23 @@ export class Streets {
     }
   }
 
-  /** The street closest to a point, with its empty-road minutes to the closest open emergency room. */
-  nearest(x: number, y: number, closed: number[]): { x: number; y: number; minutes: number } | null {
+  /** The street with a drive time that is closest to a point, with its empty-road minutes to the closest open emergency room, and which hospital that is (-1 when more than two of its closest are shut). */
+  nearest(x: number, y: number, closed: number[]): { x: number; y: number; minutes: number; hospital: number } | null {
     const { shorts, ushorts, bytes, unit } = this;
-    let best = 160, found: { x: number; y: number; minutes: number } | null = null;
-    const soonest = (at: number, ids: number) => {
-      for (let q = 0; q < 3; q++) if (!closed.includes(bytes[ids + q])) return ushorts[at + q] / 100;
-      return ushorts[at + 3] / 100;
+    let best = 160, found: { x: number; y: number; minutes: number; hospital: number } | null = null;
+    const soonest = (at: number, ids: number): [minutes: number, hospital: number] => {
+      for (let q = 0; q < 3; q++) if (!closed.includes(bytes[ids + q])) return [ushorts[at + q] / 100, bytes[ids + q]];
+      return [ushorts[at + 3] / 100, -1];
     };
     for (let gx = -1; gx <= 1; gx++) for (let gy = -1; gy <= 1; gy++) {
       for (const i of this.grid.get(this.key(x + gx * 200, y + gy * 200)) ?? []) {
         const ax = shorts[i * HALF] * unit, ay = shorts[i * HALF + 1] * unit, bx = shorts[i * HALF + 2] * unit, by = shorts[i * HALF + 3] * unit;
         const long = (bx - ax) ** 2 + (by - ay) ** 2, k = long ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0;
         const px = ax + (bx - ax) * k, py = ay + (by - ay) * k, d = Math.hypot(px - x, py - y);
-        if (d >= best) continue;
+        if (d >= best || ushorts[i * HALF + 4] === NEVER) continue;
         best = d;
-        found = { x: px, y: py, minutes: soonest(i * HALF + 4, i * STEP + 24) * (1 - k) + soonest(i * HALF + 8, i * STEP + 27) * k };
+        const a = soonest(i * HALF + 4, i * STEP + 24), b = soonest(i * HALF + 8, i * STEP + 27);
+        found = { x: px, y: py, minutes: a[0] * (1 - k) + b[0] * k, hospital: (k < 0.5 ? a : b)[1] };
       }
     }
     return found;

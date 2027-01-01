@@ -324,6 +324,6 @@ export class Show {
   resize() {
     this.measure();
     /* A new size empties the picture, so it is drawn again right away. */
-    if (this.world?.resize(innerWidth, innerHeight) && this.begun) this.world.draw();
+    if (this.world?.resize() && this.begun) this.world.draw();
   }
 }

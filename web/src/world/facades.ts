@@ -21,11 +21,11 @@ const COLOURS = [
 ].join("");
 
 export const WALLS = /* glsl */ `
-${VARYINGS}${PHOTO}${DETAIL}${COLOURS}
+${VARYINGS}${DETAIL}${PHOTO}${COLOURS}
 uniform float uHospitals; uniform vec2 uStyle;
 const float BOARDED = 1.0, HALF_BRICK = 2.0, BRICKED = 3.0, PLASTERED = 4.0, CAST = 5.0, SHEET = 6.0;
 const float HOME = 1.0, FLATS = 2.0, SHOP = 3.0, OFFICE = 4.0, FACTORY = 5.0, PUBLIC = 6.0, GARAGE = 7.0, MIXED_USE = 8.0, BRIDGE = 9.0;
-float glass, lit, cluster, relief, indoors;
+float glass, lit, cluster, relief, indoors, crown; vec3 lamp;
 float pick(float n) { return fract(sin(n * 91.345 + vLook.z * 437.58) * 43758.5453); }
 /* How much of a pixel a strip covers: the distance from its middle, its half width and the size of the pixel, all in metres.
    This is exact, so windows thinner than a pixel still darken a wall by the right amount from any distance. */
@@ -39,7 +39,7 @@ export const COLOUR = /* glsl */ `
   bool roof = vLook.x > 0.5, house = vLook.y > 0.5;
   float along = vFace.x, high = vFace.y, tall = vFace.z, wide = max(vFace.w, 1.0), side = vLook.w, area = vKind.w;
   vec2 px = max(vec2(fwidth(along), fwidth(high)), vec2(1e-4));
-  float eave = house ? tall * 0.66 : tall, big = max(px.x, px.y);
+  float eave = house ? tall * 0.66 : tall, big = max(px.x, px.y), onMap = length(fwidth(vMap));
 
   /* What the building is. Where no record says, its size decides. */
   float made = vKind.x, use = vKind.y, born = vKind.z > 0.5 ? vKind.z + 1799.0 : mix(1905.0, 1990.0, pick(14.0));
@@ -135,7 +135,10 @@ export const COLOUR = /* glsl */ `
   pane = mix(pane, frame, bars * (door ? 0.0 : 0.9));
   wall = mix(wall, pane, hole);
   glass = door ? 0.0 : hole * (1.0 - bars) * (1.0 - blind * 0.85);
-  lit = glass * step(tall > 18.0 ? 0.76 : 0.64, seed) * each * (0.35 + 0.65 * fract(seed * 57.3)); indoors = 0.55 + 0.45 * up;
+  /* At night offices light whole floors and homes single rooms. A few windows are bright and most are dim. */
+  float awake = use == OFFICE ? mix(0.06, 0.62, step(0.66, pick(row * 3.7 + 90.0))) : homely ? 0.3 : 0.22, strong = fract(seed * 57.3);
+  lit = glass * step(1.0 - awake, seed) * each * (0.14 + 0.86 * strong * strong); indoors = 0.55 + 0.45 * up;
+  lamp = mix(mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.8, 0.54), fract(seed * 31.7)), vec3(0.72, 0.86, 1.0), step(0.93, seed2));
   /* Tall glass has thin fins between its panes. */
   if (tower) wall = mix(wall, ${tone("#8d959a")}, 0.7 * max(strips(along + wide * 0.5, 0.045, bay, px.x), strips(high - base, 0.05, storey, px.y)));
 
@@ -166,7 +169,7 @@ export const COLOUR = /* glsl */ `
       wall = mix(wall, mix(sign, ${tone("#dcd6c8")}, bright2 > 0.7 ? strips(x, 0.16, 0.64, px.x) : 0.0) * (0.75 + 0.5 * smoothstep(head - 1.36, head - 0.64, high)), drop);
       wall *= 1.0 - 0.4 * show * strip(high - head + 1.6, 0.24, px.y);
     }
-    glass = window * 0.8; lit = window * step(0.35, bright2) * (0.25 + 5.0 * bright(inside)); indoors = 0.75;
+    glass = window * 0.8; lit = window * step(0.35, bright2) * (0.25 + 5.0 * bright(inside)); indoors = 0.75; lamp = vec3(1.0, 0.76, 0.48);
   }
   /* Loading doors. */
   if (dock) {
@@ -180,11 +183,17 @@ export const COLOUR = /* glsl */ `
     wall = mix(wall, mix(${tone("#cfccc3")}, ${from("PAINTS", "pick(34.0)")}, 0.5) * (1.0 - 0.35 * max(strips(high, 0.02, 0.55, px.y), 0.6 * strips(along, 0.02, 0.8, px.x))), leaf);
   }
   if (gable > 0.5 && !garage) wall = mix(wall, ${tone("#3a3f42")}, strip(along, 0.32, px.x) * strip(high - mix(eave, tall, 0.38), 0.36, px.y) * step(0.35, pick(35.0)));
-  cluster = smoothstep(0.8, 1.9, px.x + px.y) * (1.0 - smoothstep(5.0, 14.0, px.x + px.y)) * step(1.2, high) * (use == BRIDGE ? 0.0 : 1.0);
+  /* Once windows are too small to draw one by one, a few spots of light stand in for them. */
+  cluster = (1.0 - each) * (1.0 - smoothstep(5.0, 14.0, px.x + px.y)) * step(1.2, high) * (use == BRIDGE ? 0.0 : 1.0);
 
   /* Roofs. A house has one colour, taken from the air above its middle. A flat roof shows the photo itself where that is sharp. */
   float clear = sharp(vMap);
-  vec3 air = photo(house ? vMid : vMap, house ? 3.5 : mix(3.5, 1.1, clear) * (1.0 - smoothstep(0.35, 1.2, big)));
+  vec3 air = photo(house ? vMid : vMap, house ? 3.5 : mix(3.5, 1.1, clear) * (1.0 - smoothstep(0.35, 1.2, onMap)));
+  if (roof && !house) {
+    /* Towers lean in a photo from the air, so a small roof would show the street or a neighbour's shadow. An arena keeps its photo. */
+    float k = max(blurred(vMap, onMap), smoothstep(14.0, 32.0, tall) * (1.0 - smoothstep(4000.0, 8000.0, area)) * (1.0 - clear));
+    if (k > 0.0) { vec3 own = around(vMid, area > 1800.0 ? sqrt(area) * 0.6 : 14.0); air = mix(air, mix(own, vec3(bright(own)), 0.5), k); }
+  }
   vec3 s = grain(house ? SHINGLE : GRAVEL, house ? vec2(along + pick(4.0) * 5.0, vFace.w * 1.25) / 4.2 : vMap / 3.4);
   if (roof) {
     float worn = bright(grain(PLASTER, vMap / 23.0 + pick(36.0)));
@@ -207,13 +216,17 @@ export const COLOUR = /* glsl */ `
     glass = lit = cluster = 0.0;
   }
   vec3 seen = roof ? air : wall;
-  diffuseColor.rgb = mix(seen, ${tone("#2350ff")} * (0.45 + 1.5 * bright(seen)), vHospital * uHospitals * 0.88);
+  /* A hospital is blue, but its roof, walls and windows still show, and a light runs along the top of its walls. */
+  float marked = vHospital * uHospitals;
+  diffuseColor.rgb = mix(seen, ${tone("#6f97ff")} * (0.16 + 1.5 * bright(seen)), marked * (roof ? 0.82 : 0.72 - 0.5 * glass));
+  crown = roof ? 0.0 : marked * strip(high - eave + 0.45, 0.45, px.y);
 }
 `;
 export const ROUGH = "roughnessFactor = mix(roughnessFactor, 0.08, glass);";
 export const GLOW = /* glsl */ `
-totalEmissiveRadiance += mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.78, 0.5), pick(13.0)) * lit * indoors * uNight * 1.35;
+totalEmissiveRadiance += lamp * lit * indoors * dark() * 1.5;
+totalEmissiveRadiance += vec3(0.16, 0.34, 1.0) * crown * (0.5 + 1.1 * uNight) * (1.0 - uPaper);
 float patchOn = max(0.0, fract(sin(floor(vFace.x / 4.6) * 41.3 + floor(vFace.y / 3.3) * 17.7 + vLook.z * 173.0) * 24634.6345) - 0.8) * 5.0;
-totalEmissiveRadiance += vec3(1.0, 0.62, 0.27) * cluster * patchOn * uNight * 0.6;
+totalEmissiveRadiance += vec3(1.0, 0.62, 0.27) * cluster * patchOn * dark() * 0.6;
 totalEmissiveRadiance += vec3(1.0, 0.16, 0.08) * vSurge * vSurge * (0.10 + 0.5 * uNight);
 `;

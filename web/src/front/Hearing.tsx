@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { gsap, useGSAP } from "../shared/gsap.ts";
-import { useNear } from "../shared/hooks.ts";
+import { canDraw3D, useNear } from "../shared/hooks.ts";
 import { asset, MOTION, page } from "../shared/motion.ts";
 import { Paper } from "../shared/Paper.tsx";
 import { Steps } from "../shared/Steps.tsx";
@@ -37,13 +37,13 @@ export function Hearing() {
         <div className="over">
           <Words id="hearing-title">Bring one page to the hearing</Words>
           <p>In Illinois, the public can ask for a hearing when a hospital applies to close. At MetroSouth's, each speaker was asked to keep to three minutes.</p>
-          <p className="actions"><LinkButton href={page("try.html#page")}>Open the page</LinkButton></p>
+          <p className="actions"><LinkButton href={page("try.html#page")}>Open the page</LinkButton>{canDraw3D() && <a className="plain" href={page("try.html#metrosouth")}>Add your own street</a>}</p>
         </div>
       </div>
       <div className="solid take" data-light>
         <div className="text">
           <Steps illinois />
-          <p className="small">These are Illinois' rules, checked on December 31, 2026. Each notice has the exact dates.</p>
+          <p className="small">These are Illinois' rules, checked on January 1, 2027. Each notice has the exact dates.</p>
         </div>
         <div className="slot" ref={sheet} aria-hidden="true">{blue && <Paper city={blue.city} closed={[blue.metro]} result={blue.result} picture={asset("metrosouth-map.webp")} real="metrosouth" preview />}</div>
       </div>

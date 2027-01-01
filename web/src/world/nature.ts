@@ -31,12 +31,13 @@ export function makeGround({ meta, water }: CityData, anisotropy: number) {
   const material = patch(new THREE.MeshStandardMaterial({ roughness: 0.95 }), {
     vertexHead: "varying vec2 vMap; varying float vSurge;",
     position: "vec3 transformed = position; transformed.y = land(position.xz); vMap = vec2(position.x, -position.z); vSurge = surge(vMap);",
-    fragmentHead: `uniform sampler2D uWater; uniform float uHalf; varying vec2 vMap; varying float vSurge; float wet, relief; ${PHOTO}${DETAIL}`,
+    fragmentHead: `uniform sampler2D uWater; uniform float uHalf; varying vec2 vMap; varying float vSurge; float wet, relief; ${DETAIL}${PHOTO}`,
     /* The aerial photo, with grass and asphalt added where the camera is closer than the photo is sharp. */
     colour: /* glsl */ `
       wet = smoothstep(0.35, 0.65, texture2D(uWater, vMap / (2.0 * uHalf) + 0.5).r);
-      vec3 air = photo(vMap, 0.0);
-      float green = smoothstep(0.0, 0.035, air.g - max(air.r, air.b)), px = length(fwidth(vMap));
+      float px = length(fwidth(vMap));
+      vec3 air = calm(vMap, px);
+      float green = smoothstep(0.0, 0.035, air.g - max(air.r, air.b));
       vec3 lawn = grain(GRASS, vMap / 2.6) * mix(vec3(1.0), grain(GRASS, vMap.yx / 9.7), 0.5), road = grain(ASPHALT, vMap / 3.7) * mix(vec3(1.0), grain(GRAVEL, vMap / 7.9), 0.35);
       vec3 close = mix(road, lawn, green);
       relief = bright(close) * 0.02 * (1.0 - wet) * (1.0 - smoothstep(0.03, 0.12, px));

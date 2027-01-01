@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { gunzipSync } from "node:zlib";
 const { chromium } = createRequire(import.meta.url)(process.env.PW);
 const front = process.argv[2], tools = `${front}try.html`;
 const browser = await chromium.launch({ channel: "msedge", headless: true, args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
@@ -171,7 +172,7 @@ async function race(page, live) {
     await until(page, ([before, after]) => { const [a, b] = [...document.querySelectorAll(".lane i")].map((i) => i.getBoundingClientRect().right - i.parentElement.getBoundingClientRect().left), w = document.querySelector(".lane > div").offsetWidth; return Math.abs(a / w - before / after) < 0.01 && Math.abs(b / w - 1) < 0.01; }, [h.before, h.after], "the race finishing at both times");
     assert.deepEqual(await page.$$eval(".lane b", (all) => all.map((b) => Number(b.textContent))), [h.before, h.after].map(Math.round));
     const [, bus] = drives.bus[h.id], ride = await page.textContent(".ride");
-    assert.ok(ride.includes(bus === null ? "no weekday bus" : `${bus} minutes`), ride);
+    assert.ok(ride.includes(bus === null ? "more than a 13-minute walk" : `${bus} minutes`), ride);
   };
   await finished(first);
   await page.click("#another");
@@ -263,11 +264,27 @@ async function pictures(page) {
   await until(page, () => [...document.images].every((i) => i.complete && i.naturalWidth > 0), null, "every picture loading");
 }
 
+/** On a phone the map is higher than the window while the toolbar shows. What is drawn has to keep the map's own size, or a tap lands beside the home under it. */
+async function toolbar(page) {
+  const sizes = await page.evaluate(() => {
+    const map = document.querySelector("canvas.world"), { world } = window.show, size = () => [world.width, world.height, map.clientWidth, map.clientHeight];
+    map.style.height = `${innerHeight + 70}px`;
+    window.show.resize();
+    const low = size();
+    map.style.height = "";
+    window.show.resize();
+    return [low, size(), innerHeight];
+  });
+  assert.equal(sizes[0][3], sizes[2] + 70);
+  for (const [w, h, wide, high] of sizes.slice(0, 2)) assert.deepEqual([w, h], [wide, high], "the map is drawn in another size than it is shown");
+}
+
 async function landing(name, options, query, parts) {
   const page = await open(front + query, options), touch = !!options.hasTouch, moving = query.includes("full");
   await facts(page);
   /* The page can be read before the map is there. The rest of this needs the map. */
   await until(page, () => window.show.facts.now.ready, null, "the map being ready");
+  await toolbar(page);
   if (parts !== "acts") await everyScene(page, moving);
   if (parts !== "scenes") { await films(page, moving); await loops(page, moving); await aisle(page, moving); await care(page); await race(page, !touch); await clinics(page); await paper(page); await solids(page); await header(page, options.viewport.width > 1100); await pictures(page); }
   done(name);
@@ -305,7 +322,116 @@ async function between() {
   await page.focus(".cities li:nth-child(3) a");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => window.atlas?.key === "houston" && document.querySelector("#hospitals option"), null, { timeout: 45000 });
-  done("to the hearing page, back, forward, and into Houston");
+  /* The curtain does not wait for a slow map. The page behind it says how far the map is. */
+  let send;
+  const wait = new Promise((go) => { send = go; });
+  await page.goBack();
+  await page.waitForFunction(() => window.show && window.ready, null, { timeout: 45000 });
+  await lifted();
+  await page.route("**/data/fresno/roads.bin.gz", async (r) => { await wait; await r.continue(); });
+  await page.evaluate(() => [...document.querySelectorAll(".cities li a")].find((a) => a.href.endsWith("#fresno")).click());
+  await page.waitForURL("**/try.html**", { timeout: 45000 });
+  await lifted();
+  await until(page, () => /^Loading the map, \d+%$/.test(document.querySelector("#tool-status")?.textContent ?? ""), null, "the progress of a slow map");
+  assert.deepEqual(await page.evaluate(() => [window.atlas.ready, getComputedStyle(document.documentElement).backgroundColor]), [false, "rgb(11, 20, 28)"], "white words on a white page while the map loads");
+  send();
+  await page.waitForFunction(() => window.ready && window.atlas.key === "fresno" && document.querySelector("#close"), null, { timeout: 45000 });
+  done("to the hearing page, back, forward, into Houston, and into Fresno on a slow connection");
+}
+
+/** From the front page straight to the map with MetroSouth closed, and from its finished page to the same place. */
+async function myStreet() {
+  const page = await open(`${front}?motion=full`, desktop);
+  await page.click(".hearing .actions a.plain");
+  const there = () => page.waitForFunction(() => window.ready && window.atlas?.key === "chicago" && document.querySelector("h1")?.getAttribute("aria-label")?.startsWith("68,556 people lost") && document.querySelector("#street"), null, { timeout: 45000 });
+  await there();
+  await street(page, "chicago", false);
+  await page.setViewportSize(desktop.viewport);
+  await page.keyboard.press("Escape");
+  await until(page, () => !document.querySelector("#sheet"), null, "closing the page with the street");
+  /* The panel is at its longest after a click beside the county, and the page can't scroll. */
+  await page.evaluate(() => window.atlas.onMiss(true));
+  for (const [width, height] of [[1707, 792], [1920, 861], [1920, 912], [1920, 1000], [1920, 1081], [1280, 741], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    /* The headline breaks its lines again 200 ms after the window changes. */
+    await page.waitForTimeout(700);
+    const room = await page.evaluate(() => { const el = document.querySelector(".ask"), b = el.getBoundingClientRect(); return [b.top - document.querySelector(".top").getBoundingClientRect().bottom, innerHeight - b.bottom, el.clientHeight - el.scrollHeight].map(Math.round); });
+    assert.ok(room[0] >= -1 && room[1] >= 0 && room[2] >= 0, `the panel does not fit in ${width} x ${height}: ${room}`);
+  }
+  /* A low laptop window or a phone on its side has no room for every word, so the panel scrolls to each of them. */
+  for (const [width, height] of [[1600, 741], [821, 861], [1280, 585], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(700);
+    for (const q of ["#tool-page", ".ask .small a"]) assert.ok(await page.evaluate((q) => { const el = document.querySelector(q); el.scrollIntoView({ block: "center" }); return [...el.getClientRects()].every((b) => b.top >= 0 && b.bottom <= innerHeight && el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2))); }, q), `${q} is out of reach in ${width} x ${height}`);
+  }
+  await page.evaluate(() => window.atlas.onMiss(false));
+  for (const [width, height] of [[821, 1180], [834, 1194], [844, 390], [950, 800], [951, 800], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(250);
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll(".top > *")].every((el) => { const b = el.getBoundingClientRect(); return b.left >= -1 && b.right <= innerWidth + 1; })), `the header does not fit in ${width} x ${height}`);
+  }
+  await page.setViewportSize(desktop.viewport);
+  await page.waitForTimeout(700);
+  /* The keyboard's cross stays where Enter picks when the window gets narrow, and when it gets wide again. */
+  for (const [width, height] of [[720, 900], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+    await page.keyboard.press("Tab");
+    await page.focus("#drag");
+    await onCross(page);
+    await page.waitForTimeout(150);
+    const miss = await page.evaluate(() => { const el = document.querySelector(".tag.own"), b = el.getBoundingClientRect(), { world, mine } = window.atlas, at = world.project(mine.x, mine.y); return el.classList.contains("off") ? 0 : Math.hypot(b.left + parseFloat(el.style.getPropertyValue("--stem")) - at.x, b.bottom - at.y); });
+    assert.ok(miss < 2, `the mark is ${miss} pixels off its street in a window ${width} wide`);
+  }
+  /* Away and straight back, before the other city has loaded: the answer goes with its city and never counts nobody. */
+  await page.evaluate(() => { window.answers = new Set(); new MutationObserver(() => window.answers.add(document.querySelector("#result")?.textContent ?? "")).observe(document.querySelector("#ask"), { subtree: true, childList: true, characterData: true }); location.hash = "houston"; });
+  await until(page, () => window.atlas.key === "houston", null, "leaving for Houston");
+  await page.evaluate(() => { location.hash = "chicago"; });
+  const ready = (key) => page.waitForFunction((key) => window.atlas?.key === key && window.atlas.ready && document.querySelector("#close, #reopen"), key, { timeout: 45000 });
+  await ready("chicago");
+  assert.deepEqual((await page.evaluate(() => [...window.answers])).filter((a) => a.includes("about 0 minutes")), [], "the page counted 0 people");
+  assert.equal(await page.locator("#result").count(), 0, "a closure from before the change of city came back");
+  /* A city picked while MetroSouth's is still loading stays picked. */
+  await page.goto("about:blank");
+  await page.goto(`${tools}?motion=full#metrosouth`);
+  await page.waitForFunction(() => window.atlas?.key === "chicago" && !window.atlas.ready, null, { timeout: 45000, polling: "raf" });
+  await page.evaluate(() => { location.hash = "houston"; });
+  await ready("houston");
+  await page.waitForTimeout(800);
+  assert.deepEqual(await page.evaluate(() => [window.atlas.key, window.atlas.closed.length]), ["houston", 0], "MetroSouth took the page back");
+  /* The button on the finished page works while the map behind it is still being built. */
+  await page.goto("about:blank");
+  await page.goto(`${tools}?motion=full#page`);
+  await page.waitForFunction(() => { const pick = document.querySelector("#pick"); if (!pick || !window.atlas.city || window.atlas.ready) return false; pick.click(); return true; }, null, { timeout: 45000, polling: "raf" });
+  await there();
+  /* The headline changes too when MetroSouth takes the place of another closed hospital. */
+  await page.selectOption("#hospitals", { label: "Roseland Community Hospital" });
+  await page.click("#close");
+  await until(page, () => document.querySelector("#result") && !document.querySelector("h1").getAttribute("aria-label")?.startsWith("68,556"), null, "closing Roseland");
+  await page.evaluate(() => { location.hash = "metrosouth"; });
+  await there();
+  /* The finished page is opened from another city, so the map has to change first. */
+  await page.goto(`${tools}?motion=full#houston`);
+  await page.reload();
+  await page.waitForFunction(() => window.ready && window.atlas.key === "houston", null, { timeout: 45000 });
+  /* A finished page that arrives after another city was picked stays away. */
+  await page.evaluate(() => { location.hash = "page"; });
+  await page.evaluate(() => { location.hash = "houston"; });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator("#sheet").count(), 0, "MetroSouth's page opened over Houston");
+  /* The first link on the page does not take MetroSouth away while its map is still loading. */
+  await page.goto("about:blank");
+  await page.goto(`${tools}?motion=full#metrosouth`);
+  await page.waitForFunction(() => window.atlas && !window.atlas.ready, null, { timeout: 45000, polling: "raf" });
+  await page.evaluate(() => { location.hash = "ask"; });
+  await there();
+  await page.goto("about:blank");
+  await page.goto(`${tools}?motion=full#houston`);
+  await page.waitForFunction(() => window.ready && window.atlas.key === "houston", null, { timeout: 45000 });
+  await page.evaluate(() => { location.hash = "page"; });
+  await page.click("#pick");
+  await there();
+  done("picking a street on MetroSouth's map");
 }
 
 /** The page for the hospital that closed in 2026: its own numbers and questions, on one sheet, and the steps beside it. */
@@ -318,17 +444,56 @@ async function west() {
   for (const f of ["When West Suburban Medical Center closed, 75,430", "Loretto Hospital", "51,464", "late March 2027", "on empty roads"]) assert.ok(text.includes(f), `${f} is not on West Suburban's page`);
   assert.ok((await page.textContent("#sheet aside")).includes("Springfield, IL 62761"));
   await page.waitForFunction("window.ready", null, { timeout: 45000 });
+  /* There is no map of its streets, so the page does not promise one. */
+  assert.equal(await page.locator("#pick").count(), 0);
   await onePage(page, "west suburban", 1);
   /* From the tool's own list, without leaving it. */
   await page.keyboard.press("Escape");
   await page.evaluate(() => { location.hash = "page"; });
   await until(page, () => document.querySelector("#sheet")?.open && document.querySelector("#paper h1").textContent.includes("MetroSouth"), null, "changing to MetroSouth's page");
   await onePage(page, "metrosouth", 1);
+  await page.setViewportSize(desktop.viewport);
+  await page.evaluate(() => { location.hash = "chicago"; });
+  await until(page, () => !document.querySelector("#sheet"), null, "leaving the page for the map");
+  for (const time of ["first", "second"]) {
+    await page.click(".ask .small a[href='#west']");
+    await until(page, () => document.querySelector("#sheet")?.open && document.querySelector("#paper h1").textContent.includes("West Suburban"), null, `opening West Suburban's page a ${time} time`);
+    await page.keyboard.press("Escape");
+    await until(page, () => !document.querySelector("#sheet"), null, "closing West Suburban's page");
+  }
+  /* The back button leaves a page, and a city. */
+  await page.evaluate(() => { location.hash = "chicago"; });
+  await page.click(".ask .small a[href='#west']");
+  await until(page, () => document.querySelector("#sheet")?.open, null, "West Suburban's page before going back");
+  await page.goBack();
+  await until(page, () => !document.querySelector("#sheet"), null, "going back from West Suburban's page");
+  await page.goto("about:blank");
+  await page.goto(`${tools}?motion=full`);
+  await page.waitForFunction(() => window.ready && window.atlas.key === "chicago", null, { timeout: 45000 });
+  await page.evaluate(() => { location.hash = "houston"; });
+  await until(page, () => window.atlas.key === "houston", null, "picking Houston");
+  await page.goBack();
+  await until(page, () => window.atlas.key === "chicago", null, "going back to Chicago");
   done("the hearing pages for West Suburban and MetroSouth");
 }
 
+/** A visitor whose connection drops a file is told so, and does not look at a dark screen. */
+async function broken() {
+  const context = await browser.newContext(desktop), page = await context.newPage();
+  await page.route("**/data/*/roads.bin.gz", (r) => r.abort());
+  await page.goto(`${front}?motion=full`);
+  await page.waitForFunction(() => window.show, null, { timeout: 45000 });
+  await page.evaluate(() => document.querySelector(".cities li a").click());
+  await page.waitForURL("**/try.html**", { timeout: 45000 });
+  await until(page, () => document.querySelector("#tool-status")?.textContent.startsWith("The map did not load"), null, "the message about the map that did not load");
+  await page.waitForTimeout(2500);
+  assert.match(await page.textContent("#tool-status"), /^The map did not load/, "the files that still arrived took the message away");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".curtain")).visibility), "hidden", "the curtain hides the message that the map did not load");
+  done("the message when a file is missing");
+}
+
 /** One sheet is not enough: it must hold the whole hearing page, and nothing else. */
-async function onePage(page, key, maps) {
+async function onePage(page, key, maps, marked = false) {
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
   assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, 1, `${key} hearing page must be one page`);
   await page.setViewportSize({ width: 816, height: 1056 });
@@ -339,7 +504,215 @@ async function onePage(page, key, maps) {
   });
   assert.ok(Math.abs(print.wide - 816) < 2 && print.picture > 150 && print.spare >= 30 && print.site === 0 && print.columns === 2, `${key} prints wrong: ${JSON.stringify(print)}`);
   if (maps) assert.ok(pdf.length > 60000, `${key} printed page looks empty, ${pdf.length} bytes`);
+  if (marked) {
+    /* A phone-sized window paints the picture a moment after the page has turned to paper. */
+    let on = { pixels: 0 };
+    for (let i = 0; i < 20 && on.pixels <= 2000; i++) { if (i) await page.waitForTimeout(150); on = await label(page, `data:image/png;base64,${(await page.locator("#paper img").screenshot()).toString("base64")}`); }
+    assert.ok(on.pixels > 2000, `${key}: the street is cut off the printed map, ${JSON.stringify(on)}`);
+  }
   await page.emulateMedia({ media: null });
+}
+
+/** The streets file, read here on its own: the closest street to a point, and its minutes with some hospitals shut. */
+function streetsOf(key) {
+  const file = (name) => readFileSync(new URL(`../public/data/${key}/${name}`, import.meta.url)), meta = JSON.parse(file("city.json")), road = gunzipSync(file("roads.bin.gz"));
+  const drive = (at, ids, shut) => { const open = [0, 1, 2].find((q) => !shut.includes(road[ids + q])); return [road.readUInt16LE(at + 2 * open) / 100, road[ids + open]]; };
+  const time = (m) => Math.max(1, Math.round(meta.traffic ? meta.traffic.start + meta.traffic.slope * m : m));
+  return { meta, at(x, y, gone, closed) {
+    let best = [Infinity];
+    for (let i = 0; i < road.length; i += 32) {
+      if (road.readUInt16LE(i + 8) === 65535) continue; // no road leads from here to a hospital
+      const [ax, ay, bx, by] = [0, 2, 4, 6].map((o) => road.readInt16LE(i + o) * meta.unit), long = (bx - ax) ** 2 + (by - ay) ** 2;
+      const k = long ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long)) : 0, far = Math.hypot(ax + (bx - ax) * k - x, ay + (by - ay) * k - y);
+      if (far < best[0]) best = [far, i, k];
+    }
+    const [far, i, k] = best, go = (shut) => { const a = drive(i + 8, i + 24, shut), b = drive(i + 16, i + 27, shut); return [time(a[0] * (1 - k) + b[0] * k), (k < 0.5 ? a : b)[1]]; };
+    const [before] = go(gone), [after, next] = go([...gone, ...closed]);
+    return { far, before, after, next: meta.hospitals[next].name };
+  } };
+}
+
+const says = ({ before, after, next }) => (after > before ? `Your street: ${before} minute${before === 1 ? "" : "s"} before, ${after} after, to ${next}.` : `Your street: about ${after} minute${after === 1 ? "" : "s"}, the same as before.`);
+
+/** The dark label of a visitor's street on a picture of the map: how many of its pixels are there, and how far down. */
+const label = (page, src) => page.evaluate(async (src) => {
+  const img = new Image(); img.src = src; await img.decode();
+  const c = document.createElement("canvas"), wide = c.width = img.naturalWidth, high = c.height = img.naturalHeight, pen = c.getContext("2d");
+  pen.drawImage(img, 0, 0);
+  const d = pen.getImageData(0, 0, wide, high).data, rows = new Array(high).fill(0), tall = Math.round((42 / 1424) * wide);
+  for (let i = 0; i < d.length; i += 4) if (d[i] < 40 && d[i + 1] < 48 && d[i + 2] < 56) rows[Math.floor(i / 4 / wide)]++;
+  let most = 0, at = 0;
+  for (let r = 0; r + tall <= high; r++) { const n = rows.slice(r, r + tall).reduce((a, b) => a + b, 0); if (n > most) { most = n; at = (r + tall / 2) / high; } }
+  return { pixels: Math.round(most * (1424 / wide) ** 2), at };
+}, src);
+
+/** The cross that the keyboard shows stands where Enter picks. */
+async function onCross(page) {
+  const cross = await page.evaluate(() => { const s = getComputedStyle(document.querySelector("#drag"), "::after"), { world } = window.atlas, at = world.project(world.eye.x, world.eye.y); return { shown: s.content !== "none", miss: Math.hypot(parseFloat(s.left) - at.x, parseFloat(s.top) - at.y) }; });
+  assert.ok(cross.shown && cross.miss < 2, `the cross is not where Enter picks, ${JSON.stringify(cross)}`);
+}
+
+/** The arrow keys move the map, and Enter picks the street in the middle. */
+async function byKeyboard(page, key) {
+  await page.keyboard.press("Tab");
+  await page.focus("#drag");
+  const middle = () => page.evaluate(() => { const { x, y, distance } = window.atlas.world.eye; return { x, y, distance }; }), from = await middle();
+  for (const k of ["ArrowRight", "ArrowUp", "+"]) await page.keyboard.press(k);
+  await page.waitForTimeout(600);
+  const now = await middle();
+  assert.ok(Math.hypot(now.x - from.x, now.y - from.y) > 20 && now.distance < from.distance, "the keys do not move the map");
+  await onCross(page);
+  await page.keyboard.press("Enter");
+  await until(page, () => document.querySelector("#unmark"), null, "Enter picking a street");
+  const { mine, shut, gone, said } = await page.evaluate(() => ({ mine: window.atlas.mine, shut: window.atlas.closed, gone: window.atlas.gone(), said: document.querySelector("#street").textContent.replace("Remove it", "").trim() }));
+  assert.ok(Math.hypot(mine.x - now.x, mine.y - now.y) < 160, "Enter picked a street far from the middle");
+  assert.equal(said, says(streetsOf(key).at(mine.x, mine.y, gone, shut)));
+  await page.click("#unmark");
+  await until(page, () => !document.querySelector("#unmark"), null, "taking the keyboard's street off");
+}
+
+/** Waits until the camera stands still. */
+const landed = (page) => page.waitForFunction(() => { const { x, y, distance, turn, tilt } = window.atlas.world.eye, now = [x, y, distance, turn, tilt].join(), same = now === window.eyeWas; window.eyeWas = now; return same; }, null, { timeout: 20000, polling: 400 });
+
+/** At the map's edge a hospital is seen from another side, also when a touch stops the flight there. The note at the pointer and a hand on the map keep up with the camera. */
+async function edge() {
+  const page = await open(`${tools}?motion=full#nyc`, { viewport: { width: 1280, height: 720 } }), choose = (label) => page.selectOption("#hospitals", { label });
+  const turn = () => page.evaluate(() => window.atlas.world.eye.turn), near = (a, b) => Math.abs(Math.sin(((a - b) * Math.PI) / 360)) < 0.002;
+  const touches = { click: () => page.mouse.click(960, 420), key: async () => { await page.focus("#drag"); await page.keyboard.press("ArrowLeft"); } };
+  for (const [name, touch] of Object.entries(touches)) {
+    await choose("Bellevue Hospital Center");
+    await landed(page);
+    await choose("Staten Island University Hospital North");
+    await page.waitForTimeout(600);
+    await touch();
+    assert.ok(!near(await turn(), 113), `the ${name} came too late to stop the camera`);
+    await page.click("#close");
+    await page.waitForTimeout(400);
+    await landed(page);
+    assert.ok(near(await turn(), 113), `after a ${name} in the middle of the flight the camera looks from ${await turn()}`);
+  }
+  /* The map moves and the pointer rests: the note is about the street that is under it now. */
+  const notes = new Set();
+  await page.mouse.move(1000, 420);
+  for (const way of [0, -120, -120, -120, 120, 120]) {
+    if (way) await page.mouse.wheel(0, way);
+    await page.waitForTimeout(500);
+    const [note, minutes] = await page.evaluate(() => { const { world, pointer } = window.atlas, c = document.querySelector(".cursor"), at = window.atlas.street(world.under(pointer.x, pointer.y)); return [c.classList.contains("on") ? c.textContent : "", at && [Math.round(at.after), Math.round(at.before)]]; });
+    assert.equal(note, minutes ? `${minutes[0]} min to an emergency room${minutes[0] > minutes[1] ? `, was ${minutes[1]}` : ""}` : "", "the note at the pointer is about another street");
+    notes.add(note);
+  }
+  assert.ok(notes.size > 1, "the same note everywhere proves nothing");
+  /* After zooming out the map follows the hand, and does not jump first. */
+  for (let i = 0; i < 3; i++) { await page.click(".zoom button:last-child"); await landed(page); }
+  const place = () => page.evaluate(() => { const { world, city, chosen } = window.atlas, h = city.hospitals[chosen], p = world.project(h.x, h.y); return [p.x, p.y]; }), was = await place();
+  await page.mouse.move(900, 560); await page.mouse.down(); await page.mouse.move(905, 560); await page.mouse.move(910, 560);
+  await page.waitForTimeout(150);
+  const now = await place();
+  await page.mouse.up();
+  assert.ok(Math.hypot(now[0] - was[0], now[1] - was[1]) < 16, `10 pixels of dragging moved the map from ${was.map(Math.round)} to ${now.map(Math.round)}`);
+  /* A map that was turned by hand stays turned for the next hospital, and the next city starts on its own side. */
+  await choose("Bellevue Hospital Center");
+  await landed(page);
+  await page.mouse.move(900, 400); await page.mouse.down({ button: "right" }); await page.mouse.move(740, 430, { steps: 6 }); await page.mouse.up({ button: "right" });
+  const own = await turn();
+  await choose("Woodhull Medical & Mental Health Center");
+  await landed(page);
+  assert.ok(!near(own, 38) && near(await turn(), own), `turned to ${own} by hand, and the next hospital is seen from ${await turn()}`);
+  await page.evaluate(() => { location.hash = "fresno"; });
+  await page.waitForFunction(() => window.atlas.key === "fresno" && window.atlas.ready, null, { timeout: 45000 });
+  await landed(page);
+  assert.ok(near(await turn(), -20), `Fresno is seen from ${await turn()}`);
+  done("the camera at the edge of the map");
+}
+
+/** A visitor picks their own street. The map, the page and the words all give its minutes, and nothing about it leaves the browser. */
+async function street(page, key, touch) {
+  /* A place on the screen is only a place on the map once the camera stands still. */
+  await landed(page);
+  const file = streetsOf(key), { shut, gone, spots } = await page.evaluate(() => {
+    const { world, closed } = window.atlas, spots = [];
+    for (let x = 20; x < innerWidth; x += innerWidth / 24) for (let y = 20; y < innerHeight; y += innerHeight / 24) if (document.elementFromPoint(x, y)?.id === "drag") { const at = world.under(x, y); if (at) spots.push([x, y, at.x, at.y]); }
+    return { shut: closed, gone: window.atlas.gone(), spots };
+  });
+  assert.ok(spots.length > 20, `${key}: only ${spots.length} places on the map can be touched`);
+  const places = spots.map(([px, py, x, y]) => ({ px, py, x, y, ...file.at(x, y, gone, shut) })), all = places.filter((s) => s.far < 60).sort((a, b) => b.after - b.before - (a.after - a.before));
+  assert.ok(all[0].after > all[0].before, `${key}: no street that lost time can be touched`);
+  const sent = [], note = (r) => sent.push(`${r.method()} ${r.url()}`), pick = async ({ px, py }) => { if (touch) await page.touchscreen.tap(px, py); else await page.mouse.click(px, py); };
+  const storage = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie])), stored = await storage();
+  page.on("request", note);
+  /* Water, parks and the towns next door have no streets here. A click there says so and marks nothing. */
+  const empty = places.find((s) => s.far > 200);
+  if (empty) {
+    await pick(empty);
+    await until(page, () => document.querySelector("#street").textContent.startsWith("There are no drive times for that spot. Only streets in "), null, "an answer for a spot without streets");
+    assert.equal(await page.locator("#unmark").count(), 0);
+  }
+  await pick(all[0]);
+  const { before, after } = all[0], said = async () => (await page.textContent("#street")).replace("Remove it", "").trim(), lost = says(all[0]);
+  await until(page, () => document.querySelector("#unmark"), null, "the street being marked");
+  assert.equal(await said(), lost);
+  /* Its dot stands on the street. Its words may have no room on a small screen, and the panel has them too. */
+  await page.waitForTimeout(150);
+  const tag = await page.evaluate(() => { const el = document.querySelector(".tag.own"), b = el.getBoundingClientRect(), { world, mine } = window.atlas, at = world.project(mine.x, mine.y); return { text: el.textContent, off: el.classList.contains("off"), bare: el.classList.contains("bare"), miss: Math.hypot(b.left + parseFloat(el.style.getPropertyValue("--stem")) - at.x, b.bottom - at.y) }; });
+  assert.equal(tag.text, `My street${after} min to an emergency room, was ${before}`);
+  assert.ok(!tag.off && tag.miss < 2, `${key}: the mark is not on its street, ${JSON.stringify(tag)}`);
+  /* The note at the pointer keeps quiet on the marked street, where the tag already says it, and speaks again on the next one. */
+  if (!touch) {
+    const note = () => page.evaluate(() => { const c = document.querySelector(".cursor"); return c.classList.contains("on") ? c.textContent : ""; }), other = all.find((s) => Math.hypot(s.px - all[0].px, s.py - all[0].py) > 120);
+    assert.equal(await note() === "", !tag.bare, "the note at the pointer repeats the tag, or both are silent");
+    await page.mouse.move(other.px, other.py);
+    await until(page, () => document.querySelector(".cursor.on"), null, "the note at the pointer on another street");
+    assert.ok((await note()).includes("min"), "the note at the pointer has no minutes");
+  }
+  /* Another street takes its place, one that loses nothing if there is one on the screen. */
+  const calm = all.find((s) => s.after === s.before);
+  if (calm) { await pick(calm); await until(page, (old) => !document.querySelector("#street").textContent.includes(old), lost, "a second street"); assert.equal(await said(), says(calm)); }
+  /* Close to the panel, the words of the mark move over for the panel's words. */
+  const wordsEnd = await page.evaluate(() => { const { right, width } = document.querySelector("#ask").getBoundingClientRect(); return width < innerWidth * 0.7 ? right : Infinity; }), tight = all.find((s) => s.px > wordsEnd + 24 && s.px < wordsEnd + 110 && s.py > 160);
+  if (tight) {
+    await pick(tight); await until(page, (now) => document.querySelector("#street").textContent.startsWith(now), says(tight), "a street beside the panel"); await page.waitForTimeout(150);
+    const sign = await page.evaluate(() => { const el = document.querySelector(".tag.own"); return { shown: !el.matches(".off, .bare"), gap: Math.round(el.getBoundingClientRect().left - document.querySelector("#ask").getBoundingClientRect().right) }; });
+    assert.ok(sign.shown && sign.gap >= 0, `${key}: the mark beside the panel has no words, or they lie on the panel, ${JSON.stringify(sign)}`);
+  }
+  /* A click on the name of the closed hospital goes to the map under it, and does not open the hospital again. */
+  const red = await page.evaluate(() => { const el = document.querySelector(".tag.shut:not(.off)"), b = el?.getBoundingClientRect(); return b && { px: b.left + b.width / 2, py: b.top + 12 }; });
+  if (red) { await pick(red); await page.waitForTimeout(200); assert.equal(await page.locator("#result").count(), 1, `${key}: a click on the closed hospital's name opened it again`); }
+  /* Nobody gets to an emergency room in 0 minutes, not even from its own door. */
+  const door = await page.evaluate(() => { const { world, city, closed } = window.atlas, h = city.hospitals[closed[0]], p = world.project(h.x, h.y), at = world.under(p.x, p.y); return { px: p.x, py: p.y, x: at.x, y: at.y, on: document.elementFromPoint(p.x, p.y)?.id }; }), beside = file.at(door.x, door.y, gone, shut);
+  if (door.on === "drag" && beside.far < 60) { await pick(door); await until(page, (now) => document.querySelector("#street").textContent.startsWith(now), says(beside), "the street beside the hospital"); }
+  /* Dragging the map is not picking. */
+  const kept = await said(), from = all[0];
+  if (!touch) { await page.mouse.move(from.px, from.py); await page.mouse.down(); await page.mouse.move(from.px + 40, from.py + 10, { steps: 4 }); await page.mouse.move(from.px, from.py, { steps: 4 }); await page.mouse.up(); assert.equal(await said(), kept, "a drag picked a street"); }
+  await pick(from);
+  await until(page, (now) => document.querySelector("#street").textContent.startsWith(now), lost, "the first street again");
+  /* The page is made with the street that lost time farthest from the hospital, which is the hardest one to keep on its map. */
+  const h = file.meta.hospitals[shut[0]], away = (s) => Math.hypot(s.x - h.x, s.y - h.y), edge = all.filter((s) => s.after > s.before).sort((a, b) => away(b) - away(a))[0];
+  await pick(edge);
+  await until(page, (now) => document.querySelector("#street").textContent.startsWith(now), says(edge), "a street far from the hospital");
+  await page.click("#tool-page");
+  const mine = await page.textContent("#paper .mine"), would = file.meta.hospitals[shut[0]].id === "metrosouth" ? ["went", "is now"] : ["would go", "would be"];
+  assert.equal(mine, `From my street, the drive to the closest emergency room ${would[0]} from ${edge.before} to ${edge.after} minutes. The closest one ${would[1]} ${edge.next}.`);
+  assert.ok((await page.textContent("#sheet blockquote p")).endsWith(mine), "the words to say leave the street out");
+  assert.equal(await page.locator("#pick").count(), 0);
+  /* The label of the street is on the picture, at the height the sheet keeps in view, and still there when it is printed. */
+  const drawn = await label(page, await page.getAttribute("#paper img", "src")), kept2 = parseFloat((await page.locator("#paper img").evaluate((i) => i.style.objectPosition)).split(" ")[1]) / 100;
+  assert.ok(drawn.pixels > 3000 && Math.abs(drawn.at - kept2) < 0.03, `${key}: the street is not on the printed map, ${JSON.stringify([drawn, kept2])}`);
+  await onePage(page, `${key} with a street`, 1, true);
+  page.off("request", note);
+  /* Only the photos of the ground may still be loading. An address with something added to it could carry the street away. */
+  const photo = new RegExp(`^GET ${new URL(front).origin}/data/${key}/spots/[\\w-]+(\\.\\w+)+$`);
+  assert.deepEqual(sent.filter((r) => !r.startsWith("GET data:") && !photo.test(r)), [], "something was sent while picking a street");
+  assert.equal(await storage(), stored, "picking a street stored something");
+  /* All of the visitor's own words are printed, also when they are longer than the box on the screen. */
+  const onPaper = () => page.evaluate(() => { const el = document.querySelector("#paper .printed"), paper = document.querySelector("#paper"); return { high: el.offsetHeight, all: el.scrollHeight, letters: el.textContent.length, box: document.querySelector("#paper textarea").offsetHeight, spare: paper.getBoundingClientRect().bottom - paper.lastElementChild.getBoundingClientRect().bottom, map: paper.querySelector("img").getBoundingClientRect().height }; });
+  for (const text of ["My mother has heart disease and nobody in our house can drive. ".repeat(6).trim(), "Our bus is slow.\n\n".repeat(27).trim()]) {
+    await page.fill("#paper textarea.own", text);
+    await page.emulateMedia({ media: "print" });
+    const own = await onPaper();
+    await page.emulateMedia({ media: null });
+    assert.ok(own.high > 60 && own.all <= own.high && own.letters === text.length && own.box === 0 && own.spare >= 30 && own.map > 100, `${key}: the visitor's own words are cut off on paper, ${JSON.stringify(own)}`);
+  }
+  await page.fill("#paper textarea.own", "");
 }
 
 async function tool(key, options = { viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" }, query = "", from = browser) {
@@ -351,13 +724,29 @@ async function tool(key, options = { viewport: { width: 1280, height: 720 }, red
   /* Everything someone needs has to be on the screen, clear of the header, with nothing over it. */
   const reach = (list) => page.evaluate((list) => {
     const box = document.querySelector(".ask").getBoundingClientRect(), top = document.querySelector(".top").getBoundingClientRect();
-    return box.top >= top.bottom - 1 && box.bottom <= innerHeight && list.every((q) => { const el = document.querySelector(q), b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return el.contains(hit); });
+    return box.top >= top.bottom - 1 && box.bottom <= innerHeight && list.every((q) => { const el = document.querySelector(q), b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.right <= innerWidth && el.contains(hit); });
   }, list);
-  const start = await words();
+  const start = await words(), told = await page.innerText(".ask");
   assert.equal(start.title, "What if your hospital closed?");
+  assert.deepEqual([told.includes("turns red"), told.includes("only an example")], [live, !live], "the words do not fit the picture");
   assert.equal(start.all, start.map, "the picker misses a hospital");
   await page.waitForTimeout(300);
   assert.ok(await reach(["#hospitals", "#close"]), `${key}: the picker or the button is out of reach`);
+  /* A street can be picked before anything closes, and its minutes are said too. */
+  if (live) {
+    await page.keyboard.press("Tab");
+    await page.focus("#drag");
+    await page.keyboard.press("Enter");
+    await until(page, () => /^Your street: about \d+ minutes? to .+\. Remove it$/.test(document.querySelector("#street").textContent), null, "the minutes of a street before a closure");
+    await page.click("#unmark");
+    await until(page, () => !document.querySelector("#street").textContent, null, "taking that street off");
+    await page.evaluate(() => window.atlas.onMiss(true));
+    await until(page, () => document.querySelector("#street").textContent.startsWith("There are no drive times for that spot"), null, "the message about a spot without a street");
+    await page.selectOption("#hospitals", { index: 1 });
+    await until(page, () => !document.querySelector("#street").textContent, null, "the message leaving with its hospital");
+    /* Notes where the closed hospital is on the picture for its page. */
+    await page.evaluate(() => { const { world } = window.atlas, draw = world.draw.bind(world); world.draw = () => { draw(); if (world.width === 1424) { const h = window.atlas.city.hospitals[window.atlas.closed[0]], at = world.project(h.x, h.y); window.framed = at.x > 0 && at.x < 1424 && at.y > 0 && at.y < 510; } }; });
+  }
   /* Every hospital can be closed, and the page answers for each one with its own numbers. */
   const seen = new Set();
   for (const value of await page.$$eval("#hospitals option", (list) => list.map((o) => o.value))) {
@@ -365,12 +754,41 @@ async function tool(key, options = { viewport: { width: 1280, height: 720 }, red
     await page.click("#close");
     await page.waitForSelector("#result");
     const { title } = await words();
-    assert.match(title, /^[\d,]+ people lose their closest emergency room$/);
-    assert.match(await page.textContent("#result"), /average drive (goes from \d+ to \d+|stays at about \d+) minutes\./);
+    /* MetroSouth did close, and nothing else here has. */
+    const past = (await words()).name === "MetroSouth Medical Center";
+    assert.match(title, past ? /^68,556 people lost their closest emergency room$/ : /^[\d,]+ people lose their closest emergency room$/);
+    assert.match(await page.textContent("#result"), past ? /average drive went from 9 to 14 minutes in usual traffic\. For 9,193 of them it grew by 10 minutes/ : new RegExp(`average drive (goes from [\\d.]+ to [\\d.]+|stays at about [\\d.]+) minutes ${key === "chicago" ? "in usual traffic" : "on empty roads"}\\.`));
     assert.ok(await reach(["#hospitals", "#tool-page", "#reopen"]), `${key}: the answer for hospital ${value} does not fit`);
     seen.add(title);
+    if (live) {
+      await page.click("#tool-page");
+      await until(page, () => document.querySelector("#paper img"), null, "the page with its map");
+      assert.ok(await page.evaluate(() => window.framed), `${key}: hospital ${value} is not on the map of its own page`);
+      assert.deepEqual((await page.evaluate(() => `${document.querySelector("#paper").innerText} ${document.querySelector("#sheet blockquote").innerText}`)).match(/\b(?:about|roughly) 0\b|(?<![\d.])1 minutes|from ([\d.]+) to \1 minutes/gi), null, `${key}: the page of hospital ${value} counts nobody, or a change that is none`);
+      /* Both tables count everyone in the title. A department at another address closes too, so nobody is sent there. */
+      const sheet = await page.evaluate(() => {
+        const { city, chosen } = window.atlas, [towns, next] = [...document.querySelectorAll("#paper tbody")], sum = (t) => [...t.rows].reduce((s, r) => s + Number(r.cells[1].textContent.replaceAll(",", "")), 0);
+        return { title: document.querySelector("#paper h1").textContent, sums: [sum(towns), sum(next)], next: next.textContent, answer: document.querySelector("#result").textContent, part: city.hospitals.find((h) => h.of === city.hospitals[chosen].id)?.name };
+      });
+      const people = Number(title.split(" ")[0].replaceAll(",", ""));
+      assert.ok(sheet.title.includes(title.split(" ")[0]));
+      assert.deepEqual(sheet.sums, [people, people], `${key}: the tables of hospital ${value} do not add up`);
+      if (sheet.part) assert.ok(sheet.title.includes(sheet.part) && sheet.answer.includes(`${sheet.part} is part of this hospital`) && !sheet.next.includes(sheet.part), `${sheet.part} stays open without its hospital`);
+      await page.keyboard.press("Escape");
+      await until(page, () => !document.querySelector("#sheet")?.open, null, "closing a hearing page");
+    }
   }
   assert.equal(seen.size, start.all, "two hospitals gave the same answer");
+  if (live && query) {
+    /* The page slides in like paper from a printer. It has to be whole when somebody prints it in that second. */
+    await page.click("#tool-page");
+    await page.waitForSelector("#paper");
+    await page.emulateMedia({ media: "print" });
+    assert.deepEqual(await page.evaluate(() => { const p = document.querySelector("#paper"); return [p.getAnimations().length, Math.round(p.getBoundingClientRect().top)]; }), [0, 0], `${key}: the page is cut off when it is printed at once`);
+    await page.emulateMedia({ media: null });
+    await page.keyboard.press("Escape");
+    await until(page, () => !document.querySelector("#sheet")?.open, null, "closing the page that was printed at once");
+  }
   if (live) { await page.waitForTimeout(400); assert.notEqual(await drawn(), before, "closing a hospital changed nothing on the map"); }
   /* A hospital's name on the map does the same as the picker. */
   if (live && !options.isMobile) {
@@ -382,13 +800,30 @@ async function tool(key, options = { viewport: { width: 1280, height: 720 }, red
     /* Up close there may be only one, so zoom out the way a visitor would. */
     for (let i = 0; i < 6 && !(await others.count()); i++) { await page.click(".zoom button:last-child"); await page.waitForTimeout(450); }
     assert.ok(await others.count(), `${key}: zooming out shows no other hospital`);
-    const name = await others.first().textContent();
+    const name = await others.first().locator(".tag-title").textContent();
     await others.first().click();
     assert.equal((await words()).name, name);
     await page.click("#close");
   }
+  /* Without a street the page does not mention one, and with 3D it offers to add one. */
   await page.click("#tool-page");
   const { name } = await words();
+  assert.equal(await page.locator("#paper .mine").count(), 0);
+  assert.equal(await page.locator("#pick").count(), live ? 1 : 0);
+  if (live) {
+    await page.click("#pick");
+    await until(page, () => !document.querySelector("#sheet"), null, "going back to the map to pick a street");
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "drag", "the keyboard does not continue on the map");
+    if (!options.hasTouch) await byKeyboard(page, key);
+    await street(page, key, !!options.hasTouch);
+    await page.setViewportSize(options.viewport);
+    await page.keyboard.press("Escape");
+    await until(page, () => !document.querySelector("#sheet")?.open, null, "closing the page with the street");
+    await page.click("#unmark");
+    await until(page, () => !document.querySelector("#unmark") && !document.querySelector(".tag.home:not(.off)"), null, "taking the street off");
+    await page.click("#tool-page");
+  }
   assert.ok((await page.innerText("#paper h1")).startsWith(`If ${name} closes, `));
   assert.equal(await page.locator("#paper img").count(), live ? 1 : 0);
   assert.match(await page.textContent("#sheet .steps"), key === "chicago" ? /Springfield, IL 62761/ : /Ask your state health department/);
@@ -423,6 +858,7 @@ async function without3D() {
   await until(page, () => window.show.facts.now.ready, null, "the numbers being ready");
   assert.equal(await fact(page, "flat"), true);
   await facts(page);
+  assert.equal(await page.locator(".hearing .actions a.plain").count(), 0, "a street can't be picked without 3D");
   for (const scene of ON_THE_MAP) {
     await go(page, scene);
     await until(page, () => { const i = document.querySelector("img.still"); return i.complete && i.naturalWidth > 0; }, null, `the picture of ${scene}`);
@@ -489,13 +925,15 @@ const groups = {
   front: [() => landing("desktop, every part down and up", { ...desktop }, "?motion=full", "scenes"), () => landing("desktop, everything you can do", { ...desktop }, "?motion=full", "acts")],
   still: [() => landing("desktop, less motion", { ...desktop, viewport: { width: 1366, height: 768 } }, ""), () => landing("a short, wide window", { ...desktop, viewport: { width: 1280, height: 640 } }, "?motion=full", "scenes")],
   phone: [() => landing("phone", phone(390, 844), "?motion=full"), () => landing("small phone, less motion", { ...phone(320, 640), reducedMotion: "reduce" }, "")],
-  between: [between, west],
-  tool: [...["chicago", "sf", "houston", "fresno", "nyc"].map((key) => () => tool(key)), () => tool("sf", phone(390, 844), "?motion=full")],
+  between: [between, west, myStreet, edge, broken],
+  tool: [...["chicago", "sf", "houston", "fresno", "nyc"].map((key) => () => tool(key)), () => tool("sf", phone(390, 844), "?motion=full"), () => tool("fresno", phone(320, 640), "?motion=full")],
   flat: [without3D],
   scroll: [() => scrolling(true), () => scrolling(false)],
 };
 const only = process.argv.slice(3), chosen = Object.entries(groups).filter(([name]) => !only.length || only.includes(name)).flatMap(([, tests]) => tests);
-for (const r of await Promise.allSettled(chosen.map((test) => test()))) if (r.status === "rejected") problems.push(r.reason.message.slice(0, 600));
+/* AT_ONCE=2 keeps a busy graphics card from making the tests wait for each other. */
+const line = [...chosen], work = async () => { for (let test; (test = line.shift());) await test().catch((e) => problems.push(e.message.slice(0, 600))); };
+await Promise.all(Array.from({ length: Math.min(Number(process.env.AT_ONCE) || line.length, line.length) }, work));
 await browser.close();
 if (problems.length) { console.log("PROBLEMS", [...new Set(problems)]); process.exit(1); }
 console.log("all good");

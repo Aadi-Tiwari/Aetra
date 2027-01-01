@@ -73,7 +73,7 @@ async function map() {
   const picture = await page.evaluate(async () => {
     const { atlas } = window, { outcome } = await import("/src/shared/model.ts"), metro = atlas.gone();
     atlas.gone = () => [];
-    return atlas.snapshot(metro, outcome(atlas.city, metro, { traffic: atlas.city.traffic }));
+    return atlas.snapshot(metro, outcome(atlas.city, metro, { traffic: atlas.city.traffic })).picture;
   });
   await save(page, "metrosouth-map.webp", picture, 0.86);
   await page.close();

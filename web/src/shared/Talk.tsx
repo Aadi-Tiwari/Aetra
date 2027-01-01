@@ -12,7 +12,7 @@ export function Talk({ closure, as: Head = "h3" }: { closure: Closure; as?: "h2"
     <section className="talk" aria-label="What to say">
       <Head>What to say</Head>
       <blockquote>{words.map((p) => <p key={p}>{p}</p>)}</blockquote>
-      <p className="small">This takes about {clock(seconds(words))}. Use the rest of your three minutes for your own story.</p>
+      <p className="small">This takes about {clock(seconds(words))}. Use the rest of your time for your own story.</p>
       <p className="actions"><button className="plain" type="button" onClick={() => void copy()}>Copy the words</button><span role="status">{note}</span></p>
     </section>
   );

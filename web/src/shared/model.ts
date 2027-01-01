@@ -10,12 +10,18 @@ export interface Tract {
   /** Adults with heart disease, who have had a stroke, with asthma, and with no reliable ride. CDC estimates. */
   heart: number | null; stroke: number | null; asthma: number | null; noRide: number | null;
 }
-export interface Hospital { id: string; name: string; x: number; y: number; inside: boolean }
+export interface Hospital {
+  id: string; name: string; x: number; y: number; inside: boolean;
+  /** The id of the hospital that this one is a department of. */
+  of?: string;
+}
 export interface Site { id: string; name: string; x: number; y: number; minutes: (number | null)[] }
 export interface Route { to: string; name: string; state_minutes: number; clear_minutes: number; line: [number, number][] }
 export interface Traffic { start: number; slope: number; trips: number; error: number; within3: number }
 export interface Meta {
   key: string; half: number; core: number; unit: number;
+  /** The area its streets cover. */
+  county: string;
   hospitals: Hospital[]; tracts: unknown[][]; labels: { name: string; x: number; y: number }[];
   counts: { roads: number };
   /** Only around Chicago. */
@@ -34,6 +40,9 @@ export function namesOf(city: Pick<City, "hospitals">, list: number[]) {
 }
 
 export const indexOf = (city: Pick<City, "hospitals">, id: string) => city.hospitals.findIndex((h) => h.id === id);
+
+/** A hospital and its departments at other addresses, which close with it. */
+export const withParts = (city: Pick<City, "hospitals">, index: number) => [index, ...city.hospitals.flatMap((h, i) => (h.of && h.of === city.hospitals[index]?.id ? [i] : []))];
 
 /** Minutes added to the drive from which a national study found more heart attack deaths (Shen and Hsia, 2016). */
 export const RISK = 10;
@@ -71,9 +80,10 @@ function group(rows: Row[], key: (r: Row) => string, all: number): Group[] {
   return [...map].map(([name, g]) => ({ name, people: g.people, share: g.people / all, added: g.minutes / g.people }));
 }
 
+/** Empty where the map data has no name for the place. */
 export function placeName(t: Pick<Tract, "area" | "town">) {
   if (t.area && t.town && t.area !== t.town) return `${t.area}, ${t.town}`;
-  return t.town || t.area || "No town name";
+  return t.town || t.area;
 }
 
 export interface Options { gone?: number[]; traffic?: Pick<Traffic, "start" | "slope"> | null }
@@ -111,6 +121,12 @@ export function outcome(city: City, closed: number[], { gone = [], traffic = nul
   };
 }
 export type Outcome = ReturnType<typeof outcome>;
+
+/** The named places that lose the most time in all, still in the order of minutes. */
+export function mainTowns(towns: Outcome["towns"], count: number) {
+  const first = towns.filter((t) => t.name).sort((a, b) => b.people * b.added - a.people * a.added).slice(0, count);
+  return towns.filter((t) => first.includes(t));
+}
 
 /** For everyone who lost their closest hospital: the minutes they lost, and the minutes still lost if emergency care opened at an existing clinic. */
 function withClinic(city: City, closed: number[], site: Site, { gone = [], traffic = null }: Options) {

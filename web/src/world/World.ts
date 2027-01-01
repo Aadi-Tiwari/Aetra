@@ -14,12 +14,14 @@ import { cityPhotos, photograph, reflection, setPhotos, setSurfaces } from "./su
 /** Where the camera looks: a point on the map, then how far away, from which side and how steeply. */
 export interface Eye { x: number; y: number; distance: number; turn: number; tilt: number; shift: number; lift: number }
 
-/* The haze where the land ends has the colour the sky photo has at its horizon. */
-const HAZE = { day: new THREE.Color("#b9c3d2"), dusk: new THREE.Color("#5a6a7e") };
-const LIGHT = {
-  day: { sun: new THREE.Color("#fff1dc"), top: new THREE.Color("#c9dcff"), under: new THREE.Color("#b9ad98") },
-  dusk: { sun: new THREE.Color("#c3d0f0"), top: new THREE.Color("#a9bfe6"), under: new THREE.Color("#7d7672") },
-};
+/* Noon, evening and night. The sun or the moon always gives far more light than the sky does, or buildings would cast no shadow you can see.
+   In the evening the sun is warm and the shade is blue. The haze where the land ends has the colour the sky photo has at its horizon. */
+const colours = (sun: string, top: string, under: string, haze: string) => [sun, top, under, haze].map((c) => new THREE.Color(c));
+const TIMES = [
+  { at: 0, sun: 3.6, sky: 0.75, mirror: 0.6, bloom: 0.12, tones: colours("#fff1dc", "#c9dcff", "#b9ad98", "#b9c3d2") },
+  { at: 0.62, sun: 3.4, sky: 0.7, mirror: 0.35, bloom: 0.45, tones: colours("#ffe2c6", "#a9bdea", "#878280", "#7e8ca0") },
+  { at: 1, sun: 2.7, sky: 0.58, mirror: 0.15, bloom: 0.8, tones: colours("#b9c9f2", "#8ea9e0", "#5d5a62", "#5a6a7e") },
+];
 /** Half the width, in metres, of the photo that lies around one hospital. */
 const SPOT = 350;
 /* What is drawn at each step down: most pixels, samples per edge, and how much of the trees. A 4K screen has 8 million pixels, more than the eye needs from a moving map. */
@@ -80,7 +82,7 @@ export class World {
     this.scene.fog = this.fog;
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.setScalar(quality > 0.6 ? 4096 : 2048);
-    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.bias = -0.0001;
     this.sun.shadow.radius = 3;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, fog: false, uniforms: this.back,
@@ -201,16 +203,13 @@ export class World {
   set hospitals(on: number) { this.marks.uHospitals.value = on; }
 
   #light() {
-    const n = shared.uNight.value, mix = (to: THREE.Color, a: THREE.Color, b: THREE.Color) => to.lerpColors(a, b, n);
-    mix(this.back.uHaze.value as THREE.Color, HAZE.day, HAZE.dusk);
+    const n = shared.uNight.value, late = n > TIMES[1].at ? 1 : 0, a = TIMES[late], b = TIMES[late + 1], t = (n - a.at) / (b.at - a.at);
+    [this.sun.color, this.sky.color, this.sky.groundColor, this.back.uHaze.value as THREE.Color].forEach((c, i) => c.lerpColors(a.tones[i], b.tones[i], t));
     this.fog.color.copy(this.back.uHaze.value as THREE.Color);
-    mix(this.sun.color, LIGHT.day.sun, LIGHT.dusk.sun);
-    mix(this.sky.color, LIGHT.day.top, LIGHT.dusk.top);
-    mix(this.sky.groundColor, LIGHT.day.under, LIGHT.dusk.under);
-    this.sun.intensity = lerp(3.6, 2.3, n);
-    this.sky.intensity = lerp(0.75, 1.7, n);
-    this.scene.environmentIntensity = lerp(0.6, 0.3, n);
-    this.bloom.intensity = lerp(0.12, 0.8, n);
+    this.sun.intensity = lerp(a.sun, b.sun, t);
+    this.sky.intensity = lerp(a.sky, b.sky, t);
+    this.scene.environmentIntensity = lerp(a.mirror, b.mirror, t);
+    this.bloom.intensity = lerp(a.bloom, b.bloom, t);
   }
 
   #aim() {
@@ -225,8 +224,8 @@ export class World {
     else c.clearViewOffset();
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
-    /* From far away the edge has to be hidden. Close up, the hospitals next to it have to be seen. */
-    shared.uBrink.value = lerp(0.965, 0.8, smoothstep(distance, 8000, 16000));
+    /* From far away the edge has to be hidden. Close up, the hospitals next to it have to be seen, and on paper every red street. */
+    shared.uBrink.value = shared.uPaper.value ? 0.965 : lerp(0.965, 0.8, smoothstep(distance, 8000, 16000));
     this.fog.near = distance * 1.1;
     this.fog.far = distance * 2.6 + 2000;
     this.street.uFar.value = this.fog.far;

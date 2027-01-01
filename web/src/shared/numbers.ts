@@ -1,6 +1,8 @@
 export const whole = (n: number) => Math.round(n).toLocaleString("en-US");
 /** For estimates, which are never exact to the person. */
 export const about = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10).toLocaleString("en-US");
+/** Minutes added to a drive, in whole minutes. 0 means less than one. */
+export const step = (n: number) => (n < 0.95 ? 0 : Math.round(n));
 export const clamp = (v: number, low = 0, high = 1) => Math.min(high, Math.max(low, v));
 export const ease = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a));

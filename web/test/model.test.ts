@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { closest, hospitalsInView, indexOf, type Meta, openCity, outcome, recovery, RISK, stillOver } from "../src/shared/model.ts";
-import { about } from "../src/shared/numbers.ts";
-import { seconds, talk } from "../src/shared/talk.ts";
+import { closest, hospitalsInView, indexOf, mainTowns, type Meta, openCity, outcome, recovery, RISK, stillOver, withParts } from "../src/shared/model.ts";
+import { about, step } from "../src/shared/numbers.ts";
+import { average, drive, seconds, type Street, talk } from "../src/shared/talk.ts";
+import { CITIES, facing, START } from "../src/tool/cities.ts";
 
 const load = (key: string) => openCity(JSON.parse(readFileSync(new URL(`../public/data/${key}/city.json`, import.meta.url), "utf8")) as Meta);
 const chicago = load("chicago");
@@ -32,7 +33,7 @@ test("the health numbers on the page and in the README", () => {
   assert.ok(r.rows.every((t) => [t.heart, t.stroke, t.asthma, t.noRide].every((n) => !n || (n > 0 && n < t.people))));
 });
 
-test("the three hospitals the fire chief named are the model's top three", () => {
+test("the three hospitals the newspaper named are the model's top three", () => {
   const top = outcome(chicago, [metro]).next.slice(0, 3);
   assert.deepEqual(top.map((h) => h.name).sort(), ["Ingalls Memorial Hospital", "Little Company of Mary", "Roseland Community Hospital"]);
   assert.equal(Math.round(top.reduce((s, h) => s + h.share, 0) * 100), 92);
@@ -56,6 +57,35 @@ test("closing two hospitals affects at least as many people as either one", () =
   const city = load("houston"), [a, b] = hospitalsInView(city);
   const one = outcome(city, [a.index]).people, two = outcome(city, [b.index]).people;
   assert.equal(outcome(city, [a.index, b.index]).people, one + two);
+});
+
+test("a hospital's own emergency department at another address closes with it", () => {
+  const city = load("nyc"), main = indexOf(city, "ny1305"), part = indexOf(city, "ny15518");
+  assert.equal(city.hospitals[part].name, "Maimonides Health Bay Ridge Emergency Department");
+  assert.deepEqual([withParts(city, main), withParts(city, part)], [[main, part], [part]]);
+  const both = outcome(city, withParts(city, main));
+  assert.equal(both.people, outcome(city, [main]).people + outcome(city, [part]).people);
+  assert.ok(both.next.every((n) => ![main, part].some((i) => city.hospitals[i].name === n.name)));
+});
+
+test("places have the names people use", () => {
+  for (const key of ["chicago", "sf", "houston", "fresno", "nyc"]) for (const t of load(key).tracts) assert.doesNotMatch(`${t.area} ${t.town}`, /Community (?:Board|District)|Historic|undefined/);
+  /* These towns have no outline in the map data, so their names come from the Census. */
+  for (const [key, towns] of [["chicago", ["Worth", "Oak Park"]], ["houston", ["Pasadena", "Baytown"]], ["fresno", ["Sanger", "Kerman"]]] as const) for (const town of towns) assert.ok(load(key).tracts.some((t) => t.town === town), town);
+});
+
+test("the table keeps the places that lose the most time", () => {
+  const houston = load("houston"), joseph = outcome(houston, [houston.hospitals.findIndex((h) => h.name.startsWith("St. Joseph"))]);
+  const palos = outcome(chicago, [chicago.hospitals.findIndex((h) => h.name === "Palos Hospital")], { traffic: chicago.traffic });
+  /* Most people there live in parts of Houston that have no neighborhood name on the map. */
+  assert.ok(mainTowns(joseph.towns, 8).reduce((s, t) => s + t.people, 0) > joseph.people * 0.85);
+  /* A small place that loses 14 minutes stays in the list, and stays at the top of it. */
+  assert.equal(mainTowns(palos.towns, 8)[0].name, "Palos Park");
+  for (const { towns } of [joseph, palos]) {
+    const shown = mainTowns(towns, 8);
+    assert.equal(shown.length, 8);
+    assert.deepEqual(shown, [...shown].sort((a, b) => b.added - a.added));
+  }
 });
 
 test("four closures are refused instead of answered wrongly", () => {
@@ -118,11 +148,50 @@ test("what to say fits in three minutes for every hospital, and uses its own num
   for (const key of ["chicago", "sf", "houston", "fresno", "nyc"]) {
     const city = load(key), gone = key === "chicago" ? [metro] : [];
     for (const h of hospitalsInView(city, gone).filter((h) => h.people)) {
-      const result = outcome(city, [h.index], { gone, traffic: city.traffic }), words = talk({ city, closed: [h.index], result }, own);
+      const closed = withParts(city, h.index), result = outcome(city, closed, { gone, traffic: city.traffic }), street = { before: 11, after: 24, next: result.next[0].name }, words = talk({ city, closed, result, street }, own);
       assert.ok(seconds(words) < 180, `${h.name} takes ${seconds(words)} seconds`);
       assert.ok(words.join(" ").includes(result.people.toLocaleString("en-US")) && !/undefined|NaN|null/.test(words.join(" ")), h.name);
+      /* Nobody is counted as 0, and no number changes into itself. */
+      assert.doesNotMatch(words.join(" "), /\b(?:about|roughly) 0\b|(?<![\d.])1 minutes|from ([\d.]+) to \1 minutes/i, h.name);
+      /* The average never changes by more, or by less, than every place on the page does. */
+      const [a, b] = average(result).map(Number), places = result.towns.map((t) => t.added), slack = average(result)[0].includes(".") ? 0.11 : 0;
+      assert.ok(slack ? b - a >= Math.min(...places) - slack && b - a <= Math.max(...places) + slack : places.some((p) => step(p) <= b - a) && places.some((p) => step(p) >= b - a), `${h.name}: ${a} to ${b}`);
     }
   }
   const real = talk({ city: chicago, closed: [metro], result: outcome(chicago, [metro], { traffic: chicago.traffic }), real: "metrosouth" }).join(" ");
   for (const f of ["68,556", "9,193", "nobody would lose 10 minutes or more"]) assert.ok(real.includes(f), f);
+});
+
+test("an average drive that stays in the same minute is not called a change", () => {
+  const one = (before: number, after: number) => ({ before, after, towns: [{ name: "Worth", people: 1, share: 1, added: after - before }] });
+  assert.deepEqual([one(2.6, 3.4), one(0.6, 1.2), one(5.7, 9.7)].map((r) => drive(r, false)), ["would stay at about 3 minutes", "would stay at about 1 minute", "would go from 6 to 10 minutes"]);
+  assert.equal(drive(one(8.8, 14.1), true), "went from 9 to 14 minutes");
+  /* Whole minutes would say 1 minute more here, next to a table that says under 1 or 2. */
+  assert.deepEqual([one(2.07, 2.74), one(6.54, 8.46)].map((r) => drive(r, false)), ["would go from 2.1 to 2.7 minutes", "would go from 6.5 to 8.5 minutes"]);
+});
+
+test("a visitor's own street is in what they say, with its own minutes and hospital", () => {
+  const closure = { city: chicago, closed: [metro], result: outcome(chicago, [metro], { traffic: chicago.traffic }), real: "metrosouth" as const }, next = "Ingalls Memorial Hospital";
+  const said = (street?: Street, more = {}) => talk({ ...closure, street, ...more }, "My mother lives here.")[0];
+  assert.equal(said(), "My name is [your name] and I live in [your town]. My mother lives here.");
+  assert.equal(said({ before: 5.6, after: 16.4, next }), "My name is [your name] and I live in [your town]. From my street, the drive to the closest emergency room went from 6 to 16 minutes. The closest one is now Ingalls Memorial Hospital. My mother lives here.");
+  assert.match(said({ before: 5.6, after: 16.4, next }, { real: undefined }), /would go from 6 to 16 minutes\. The closest one would be Ingalls Memorial Hospital\./);
+  /* A street that loses nothing, or less than the page can show, must not claim a loss. */
+  for (const after of [7.6, 7.9]) assert.match(said({ before: 7.6, after, next }), /From my street, the closest emergency room is still about 8 minutes away\. My mother/);
+  assert.match(said({ before: 1.2, after: 1.2, next }, { real: undefined }), /would still be about 1 minute away\./);
+});
+
+test("every hospital is seen with map in front of it", () => {
+  const turned: string[] = [];
+  for (const [key] of CITIES) {
+    const city = load(key), { id, turn } = START[key], { half } = city;
+    assert.equal(facing(city.hospitals[indexOf(city, id)], half, turn), turn, `${key}: the first hospital is seen from the city's own side`);
+    for (const h of hospitalsInView(city).filter((h) => h.people)) {
+      const side = facing(h, half, turn), a = (side * Math.PI) / 180;
+      if (side !== turn) turned.push(h.name);
+      assert.ok(Math.max(Math.abs(h.x + 2900 * Math.sin(a)), Math.abs(h.y - 2900 * Math.cos(a))) < half, `${h.name}: the map ends in front of it`);
+    }
+  }
+  assert.equal(turned.length, 10);
+  assert.ok(turned.includes("Staten Island University Hospital North"));
 });

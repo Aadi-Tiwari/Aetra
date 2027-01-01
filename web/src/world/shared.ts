@@ -38,16 +38,16 @@ export const LAND = /* glsl */ `
 uniform sampler2D uLand; uniform float uHalf, uUnit, uBrink, uTime, uNight, uRise; uniform vec4 uWave, uPoint;
 float land(vec2 p) { return texture2D(uLand, vec2(p.x, -p.y) / (2.0 * uHalf) + 0.5).r; }
 float hash(vec2 p) { return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
-/* Buildings overshoot a little and settle, closest to the middle first. */
+/* Buildings overshoot a little and settle, closest to the middle first. In the haze past the map's edge they lie flat, or their soft shading would still show. */
 float grown(vec2 at) {
-  float d = length(at), t = clamp((uRise - d) / (420.0 + d * 0.35), 0.0, 1.0) - 1.0;
-  return max(0.0, 1.0 + 2.1 * t * t * t + 1.1 * t * t);
+  float d = length(at), t = clamp((uRise - d) / (420.0 + d * 0.35), 0.0, 1.0) - 1.0, edge = (max(abs(at.x), abs(at.y)) / uHalf - uBrink) / (1.0 - uBrink);
+  return max(0.0, 1.0 + 2.1 * t * t * t + 1.1 * t * t) * (1.0 - smoothstep(0.35, 0.5, edge));
 }
 float surge(vec2 at) { float x = (length(at - uWave.xy) - uWave.z) / (70.0 + uWave.z * 0.07); return uWave.w * exp(-x * x); }
 float touched(vec2 at) { vec2 q = (at - uPoint.xy) / uPoint.w; return uPoint.z * exp(-dot(q, q)); }
 `;
 
-/** The real ground seen from the air. `p` is metres east and north of the middle. */
+/** The real ground seen from the air. `p` is metres east and north of the middle. Goes after DETAIL. */
 export const PHOTO = /* glsl */ `
 uniform sampler2D uWide, uCore, uNear, uSpot; uniform vec3 uReaches; uniform vec4 uSpotAt;
 float inside(vec2 p, float reach, float soft) { vec2 q = reach - abs(p); return smoothstep(0.0, soft, min(q.x, q.y)); }
@@ -60,7 +60,27 @@ vec3 photo(vec2 p, float soft) {
   c = mix(c, texture2D(uNear, p / (2.0 * uReaches.z) + 0.5, soft).rgb, inside(p, uReaches.z, 110.0));
   vec2 q = p - uSpotAt.xy;
   return mix(c, texture2D(uSpot, q / (2.0 * uSpotAt.z) + 0.5, soft * 1.15).rgb, inside(q, uSpotAt.z, 80.0) * uSpotAt.w);
-}`;
+}
+/* How much bigger a pixel of the photo is than a pixel of the screen, which is px metres wide. 0 is sharp, 1 is a blur. */
+float blurred(vec2 p, float px) {
+  float wide = 2.0 * uReaches.x / float(textureSize(uWide, 0).x), core = 2.0 * uReaches.y / float(textureSize(uCore, 0).x);
+  return (1.0 - smoothstep(0.2, 0.75, px / mix(wide, core, inside(p, uReaches.y, 600.0)))) * (1.0 - sharp(p));
+}
+/* The general colour of the ground around a place, out to reach metres. */
+vec3 around(vec2 p, float reach) {
+  vec3 wide = textureLod(uWide, p / (2.0 * uReaches.x) + 0.5, log2(reach * float(textureSize(uWide, 0).x) / (2.0 * uReaches.x))).rgb;
+  return mix(wide, textureLod(uCore, p / (2.0 * uReaches.y) + 0.5, log2(reach * float(textureSize(uCore, 0).x) / (2.0 * uReaches.y))).rgb, inside(p, uReaches.y, 600.0));
+}
+/* The photo as it is where it is sharp. Where it is too coarse its light and dark spots would look like snow, so they are evened out, but grass stays green. */
+vec3 calm(vec2 p, float px) {
+  vec3 own = photo(p, 0.0); float k = blurred(p, px);
+  if (k <= 0.0) return own;
+  vec3 near = around(p, 50.0);
+  own = mix(own, near, 0.45 * k);
+  return own * mix(1.0, bright(near) / max(bright(own), 0.01), 0.85 * k);
+}
+/* Lamps and windows come on after sunset. */
+float dark() { return smoothstep(0.45, 1.0, uNight); }`;
 /** How much lighter or darker one spot of a surface is than the rest of it. */
 export const DETAIL = /* glsl */ `
 uniform sampler2DArray uDetail;

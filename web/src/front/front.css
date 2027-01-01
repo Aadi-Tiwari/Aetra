@@ -114,8 +114,8 @@ b, .steps li::before { font-stretch: 100%; }
 .again { padding-top: 0; }
 .flat-map { position: relative; }
 .flat-map img { width: 100%; height: auto; }
-.spot { position: absolute; padding-left: 0.75rem; font-size: 1rem; font-weight: 650; line-height: 1; white-space: nowrap; transform: translateY(-50%); text-shadow: 0 0 4px #0b141c, 0 0 4px #0b141c, 0 0 4px #0b141c; }
-.spot::before { content: ""; position: absolute; left: -0.45rem; top: 50%; width: 0.9rem; height: 0.9rem; margin-top: -0.45rem; background: var(--blue); border: 2px solid #fff; border-radius: 2px; }
+.spot { position: absolute; padding-left: 1rem; font-size: 1rem; font-weight: 650; line-height: 1; white-space: nowrap; transform: translateY(-50%); text-shadow: 0 0 4px #0b141c, 0 0 4px #0b141c, 0 0 4px #0b141c; }
+.spot::before { content: ""; position: absolute; left: -0.575rem; top: 50%; box-sizing: border-box; width: 1.15rem; height: 1.15rem; margin-top: -0.575rem; background: var(--blue); border: 2px solid #fff; border-radius: 2px; }
 .spot.shut::before { background: var(--red); }
 
 /* The page lies half on the film and half on the part below it. */
