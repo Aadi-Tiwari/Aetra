@@ -1,4 +1,4 @@
-/* Shrinks the finished models. node models/pack.mjs   (run from the web folder) */
+/* Shrinks the finished models. Run after build.py, from this folder: node pack.mjs */
 import { mkdirSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
