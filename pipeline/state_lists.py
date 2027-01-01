@@ -9,13 +9,27 @@ from pathlib import Path
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-OUT = Path(__file__).resolve().parent.parent / "data" / "state_hospitals.json"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "state_hospitals.json"
 NY = "https://health.data.ny.gov/resource/"
 CA = (
     "https://data.chhs.ca.gov/api/3/action/datastore_search?limit=500"
     "&resource_id=641c5557-7d65-4379-8fea-6b7dedbda40b&filters="
 )
-COUNTIES = ["Bronx", "Kings", "New York", "Queens", "Richmond"]
+# Each map's own counties, then the neighbors across its line.
+NEW_YORK = ["Bronx", "Kings", "New York", "Queens", "Richmond", "Nassau", "Westchester"]
+CALIFORNIA = {
+    "sf": ["San Francisco", "San Mateo"],
+    "fresno": ["Fresno", "Kings", "Madera", "Merced", "Tulare"],
+}
+# The state has no point for South Nassau, and puts the other three 200 to 500 m from the building.
+# These are from OpenStreetMap and the federal list.
+POINTS = {
+    "513": (40.688506, -73.630922),  # Mercy Hospital
+    "527": (40.6518227, -73.6306909),  # Mount Sinai South Nassau
+    "541": (40.777381, -73.7019214),  # North Shore University Hospital
+    "563": (40.8047547, -73.6705897),  # St. Francis Hospital
+}
 
 
 def get(url):
@@ -24,7 +38,7 @@ def get(url):
 
 
 def new_york():
-    names = ",".join(f"'{c}'" for c in COUNTIES)
+    names = ",".join(f"'{c}'" for c in NEW_YORK)
     rows = json.loads(
         get(
             NY
@@ -35,22 +49,42 @@ def new_york():
     ids = sorted({r["fac_id"] for r in rows})
     where = quote("fac_id in(" + ",".join(f"'{i}'" for i in ids) + ")")
     places = json.loads(get(NY + f"vn5v-hh5r.json?$limit=500&$where={where}"))
-    return [
-        {
+    # The state gives no coordinates for a few. The federal list has them for Wyckoff Heights.
+    federal = json.loads((ROOT / "backend" / "hospitals.json").read_text())["records"]
+    points = {
+        h["name"].casefold(): h["point"]
+        for h in federal
+        if h["state"] == "NY" and h["precision"] != "zip"
+    }
+    out = []
+    for p in places:
+        name = p["facility_name"]
+        if p["fac_id"] in POINTS:
+            lat, lon = POINTS[p["fac_id"]]
+        elif p.get("latitude"):
+            lat, lon = p["latitude"], p["longitude"]
+        elif name.casefold() in points:
+            lat, lon = points[name.casefold()]
+        else:
+            print("left out, no coordinates:", name, p.get("facility_city") or p.get("city"))
+            continue
+        row = {
             "id": "ny" + p["fac_id"],
-            "name": p["facility_name"],
-            "lat": float(p["latitude"]),
-            "lon": float(p["longitude"]),
+            "name": name,
+            "lat": float(lat),
+            "lon": float(lon),
             "region": "nyc",
         }
-        for p in places
-        if p.get("latitude")
-    ]
+        # Part of a hospital at another address, so it closes together with that hospital.
+        if p["description"] == "Off-Campus Emergency Department":
+            row["of"] = "ny" + p["main_site_facid"]
+        out.append(row)
+    return out
 
 
 def california():
     out = []
-    for county, region in (("San Francisco", "sf"), ("Fresno", "fresno")):
+    for county, region in ((c, key) for key, names in CALIFORNIA.items() for c in names):
         rows = json.loads(get(CA + quote(json.dumps({"COUNTY_NAME": county}))))
         for r in rows["result"]["records"]:
             level = r["ER_SERVICE_LEVEL_DESC"] or ""

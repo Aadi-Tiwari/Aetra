@@ -87,12 +87,8 @@ def latest(goals, xy, hops, walks, ends):
             aboard[trip] = stay
         if stay is None or not on or not stay.any():
             continue
-        gain = stay & (ready[a] < leave - CHANGE)
-        if gain.any():
-            ready[a][gain] = leave - CHANGE
-            for q, walk in walks[a]:
-                row = ready[q]
-                row[gain] = np.maximum(row[gain], leave - CHANGE - walk)
+        for q, walk in [(a, 0), *walks[a]]:
+            ready[q][stay] = np.maximum(ready[q][stay], leave - CHANGE - walk)
     return ready
 
 

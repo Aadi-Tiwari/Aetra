@@ -88,6 +88,7 @@ def main():
             spots.append({"hospital": i, "left": round(float(50 + d[0] * 100), 1), "top": round(float(50 - d[1] * 100), 1)})
     out = {
         "key": "west-suburban",
+        "county": region.meta["region"],
         "hospitals": [{"id": h["id"], "name": h["name"]} for h in hospitals],
         "tracts": tracts,
         "spots": spots,

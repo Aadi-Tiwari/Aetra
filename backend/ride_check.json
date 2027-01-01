@@ -32,11 +32,11 @@
   "fit_trips": 20257,
   "test_pairs": 1919,
   "test_trips": 26194,
-  "start_minutes": 2.7930229058499987,
-  "minutes_per_clear_minute": 1.1331065736839132,
+  "start_minutes": 2.7903157031236505,
+  "minutes_per_clear_minute": 1.1335345361500613,
   "mean_observed_minutes": 12.219491438787914,
-  "clear_road_error_minutes": 4.115179692462218,
-  "usual_traffic_error_minutes": 1.937926113673274,
-  "usual_traffic_bias_minutes": -0.10139594667702131,
+  "clear_road_error_minutes": 4.115220885424787,
+  "usual_traffic_error_minutes": 1.937453243773984,
+  "usual_traffic_bias_minutes": -0.10101684951788509,
   "share_within_3_minutes": 0.79833246482543
 }

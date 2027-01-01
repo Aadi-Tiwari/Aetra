@@ -8,19 +8,24 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.request import urlretrieve
 
 import numpy as np
 import pyarrow.parquet as pq
 import shapely
-
-
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 import overture  # noqa: E402
 from frame import VIEWS, Frame  # noqa: E402
 
 STAC = Path("geo_cache/stac.parquet")
+
+
 def items(collection, box):
+    """The Overture files of this release that touch a box."""
+    if not STAC.exists():
+        release = overture.PREFIX.split("/")[1]
+        urlretrieve(f"https://stac.overturemaps.org/{release}/collections.parquet", STAC)
     table = pq.read_table(STAC, columns=["collection", "bbox", "assets"])
     x, y, X, Y = box
     for row in table.to_pylist():

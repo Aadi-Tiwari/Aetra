@@ -10,13 +10,15 @@ import json
 import os
 import sys
 from pathlib import Path
+from urllib.request import urlretrieve
 
 import numpy as np
 import shapefile
 import shapely
 from PIL import Image, ImageDraw
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
+from shapely.geometry import shape
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
@@ -49,8 +51,14 @@ def write(key, name, array):
 
 
 LEFT_OUT = {
+    "ny1164": "BronxCare, Fulton campus: psychiatric emergencies only",
+    "ca106384200": "UCSF Mission Bay: emergency room for children only",
+    "ca106204019": "Valley Children's Hospital: children only",
+    "ca106410828": "Seton Coastside: still open on the state's list, emergency room closed April 1, 2024",
     "140082": "Weiss Memorial: still in the federal file, emergency room closed Aug 8, 2025",
-    # Houston counts full-service general hospitals only.
+    "140084": "Vista Medical Center East: closed Dec 1, 2026",
+    "140100": "City of Hope in Zion: cancer hospital",
+    # Houston counts general hospitals with at least 40 beds only. These are smaller or specialized.
     "450674": "Woman's Hospital of Texas: women's care only",
     "450804": "Texas Orthopedic Hospital: orthopedic surgery",
     "450831": "Surgery Specialty Hospitals of America: surgery",
@@ -62,27 +70,43 @@ LEFT_OUT = {
     "670135": "Altus Houston Hospital: small emergency hospital",
     "670266": "Townsen Memorial Hospital: small surgical hospital",
     "670320": "East Houston Medical Center: small emergency hospital",
+    "451311": "Sweeny Community Hospital: 16 beds",
+    "451320": "Bayside Community Hospital: 14 beds",
+    "451328": "Winnie Community Hospital: 25 beds",
+    "451375": "Liberty Dayton Regional Medical Center: 25 beds",
+    "670059": "St. Luke's Lakeside Hospital: 30 beds",
+    "670267": "The Woodlands Specialty Hospital: small emergency hospital",
+    "670314": "St. Michael's Elite Hospital: 7 beds",
 }
 
 
 def sites(key, region):
-    """Emergency hospitals: state lists where they exist, the federal list elsewhere."""
+    """Emergency hospitals: the state's own list in California and New York, the federal list elsewhere."""
     state = json.loads((ROOT / "data" / "state_hospitals.json").read_text())
     extra = json.loads((ROOT / "data" / "extra_hospitals.json").read_text())
-    found = [h for h in state if h["region"] == key] or [
-        *(h for h in region.sites if h["id"] not in LEFT_OUT),
-        *(h for h in extra if h.get("region") == key and h["lat"]),
+    added = [h for h in extra if h["region"] == key and h["lat"]]
+    placed = {h["id"] for h in added}
+    found = [
+        *(h for h in state if h["region"] == key),
+        *(h for h in region.sites if h["state"] not in ("CA", "NY") and h["id"] not in placed),
+        *added,
     ]
     rows = [
-        {"id": h["id"], "name": pretty(h["name"]), "lon": h["lon"], "lat": h["lat"]}
+        {"id": h["id"], "name": pretty(h["name"]), "lon": h["lon"], "lat": h["lat"], "of": h.get("of")}
         for h in found
+        if h["id"] not in LEFT_OUT
     ]
     scale = np.array([111.2 * np.cos(np.radians(region.coords[:, 1].mean())), 111.2])
-    tree = cKDTree(region.coords * scale)
-    km, node = tree.query(np.array([[h["lon"], h["lat"]] for h in rows]) * scale)
-    for h, d, n in zip(rows, km, node, strict=True):
+    # Only streets that connect to the rest: one that touches no other street leads nowhere.
+    _, piece = connected_components(region.graph, directed=False)
+    main = np.flatnonzero(piece == np.bincount(piece).argmax())
+    tree = cKDTree(region.coords[main] * scale)
+    km, i = tree.query(np.array([[h["lon"], h["lat"]] for h in rows]) * scale)
+    for h, d, n in zip(rows, km, main[i], strict=True):
         h["node"], h["snap_km"] = int(n), round(float(d), 3)
-    # More than 1 km from the street data means the hospital is outside the mapped county.
+        # People are counted in one county, so a closure across its line can't be worked out.
+        h["counted"] = h["node"] < region.meta["counted_corners"]
+    # More than 1 km from the street data means the hospital is too far away to matter.
     return [h for h in rows if h["snap_km"] <= 1]
 
 
@@ -218,11 +242,13 @@ def houses(key, f, spots, limit=170000):
         own = (np.hypot(shapely.get_x(c) - 64, shapely.get_y(c) + 51) < 25) & (area > 9000)
         assert own.sum() == 1
         height, guessed = np.where(own, 16.0, height), guessed & ~own
+        # South Suburban's address is its entrance on the avenue, 250 m from the building.
+        spots = np.vstack([spots, f.xy([[-87.697395, 41.566212]])])
     guess = np.where(area < 90, 3.2, np.where(area < 320, 5.6, 6.5))
     height = np.where(np.isfinite(height), height, guess).clip(2.6, 600)
     r = np.hypot(x, y)
-    near = r < f.core * 1.05
-    # Outside the detailed middle, keep the buildings you could actually notice.
+    near = (r < f.core * 1.05) | (cKDTree(spots).query(np.c_[x, y])[0] < 300)
+    # Away from the detailed middle and the hospitals, keep the buildings you could actually notice.
     score = np.log(area * height) - np.maximum(0, r - f.core) / 1600
     score = np.where(near & (area > 60), score + 100, score)
     order = np.argsort(-score, kind="stable")[:limit]
@@ -347,6 +373,36 @@ TOWNSHIPS = {
 }  # fmt: skip
 
 
+# What people call these areas. Community boards are local councils, and nobody lives in one.
+AREAS = {
+    "Manhattan Community Board 3": "Lower East Side",
+    "Manhattan Community Board 4": "Chelsea and Hell's Kitchen",
+    "Manhattan Community Board 5": "Midtown",
+    "Manhattan Community Board 6": "Murray Hill and Gramercy",
+    "Manhattan Community Board 7": "Upper West Side",
+    "Manhattan Community Board 8": "Upper East Side",
+    "Manhattan Community Board 9": "West Harlem",
+    "Manhattan Community Board 10": "Central Harlem",
+    "Manhattan Community Board 11": "East Harlem",
+    "Brooklyn Community District 17": "East Flatbush",
+    "Chelsea District": "Chelsea and Hell's Kitchen",
+    "Cobble Hill Historic District": "Cobble Hill",
+    "Five Points": "Chinatown",
+    "Historic Palos": "",
+    "Squaw Valley": "Yokuts Valley",  # renamed by the federal names board in 2023
+}
+
+
+def census_towns(state):
+    """Names and outlines of a state's towns, from the Census."""
+    path = CACHE / f"place_2025_{state}.zip"
+    if not path.exists():
+        urlretrieve(f"https://www2.census.gov/geo/tiger/TIGER2025/PLACE/tl_2025_{state}_place.zip", path)
+    with shapefile.Reader(str(path)) as r:
+        rows = list(r.iterShapeRecords(fields=["NAME"]))
+    return [s.record["NAME"] for s in rows], shapely.make_valid([shape(s.shape) for s in rows])
+
+
 def places(key, region, f):
     with np.load(CACHE / f"division_area_{key}.npz", allow_pickle=True) as d:
         g, rows = shapely.make_valid(shapely.from_wkb(d["wkb"])), d["rows"]
@@ -367,7 +423,18 @@ def places(key, region, f):
     size = shapely.area(g[keep])
     for t, k in sorted(zip(a, b, strict=True), key=lambda v: -size[v[1]]):
         r = rows[keep[k]]
-        best.setdefault(t, {})[r[1]] = str(r[0])
+        best.setdefault(t, {})[r[1]] = AREAS.get(str(r[0]), str(r[0]))
+    # The map data has no outline for many small towns, and the Census does.
+    left = [n for n in range(len(pts)) if "locality" not in best.get(n, {})]
+    for state in {region.tracts[n]["id"][:2] for n in left}:
+        names, outlines = census_towns(state)
+        for i, k in shapely.STRtree(outlines).query(pts[left], predicate="within").T:
+            best.setdefault(left[i], {})["locality"] = AREAS.get(names[k], names[k])
+    # A neighborhood belongs to one town, also where a part of it lies outside the town's line.
+    of = {h: p["locality"] for p in best.values() if "locality" in p and (h := p.get("neighborhood") or p.get("macrohood"))}
+    for p in best.values():
+        if town := of.get(p.get("neighborhood") or p.get("macrohood")):
+            p.setdefault("locality", town)
     labels = []
     for i in keep:
         c = shapely.point_on_surface(g[i]) if not g[i].is_empty else None
@@ -387,18 +454,16 @@ def places(key, region, f):
     return best, sorted(labels, key=lambda v: -v["km2"])
 
 
-def equity(key):
-    out = {}
-    for county in REGIONS[key][1]:
-        a = ROOT / "backend" / "data_local" / f"census{county}.json"
-        b = ROOT / "backend" / "data_local" / f"places_{county}.json"
-        if a.exists():
-            for k, v in json.loads(a.read_text())["data"].items():
-                out.setdefault(k, {}).update(v)
-        if b.exists():
-            for k, v in json.loads(b.read_text())["data"].items():
-                out.setdefault(k, {})["uninsured"] = float(v["data_value"]) / 100
-    return out
+def equity():
+    """Households, the share without a car and the share without insurance, by census tract.
+
+    The counts are in the repo, because the Census wants a key for its car table.
+    """
+    rows = json.loads((ROOT / "data" / "households.json").read_text())
+    return {
+        k: {"households": homes, "no_vehicle_share": none / homes if homes else None, "uninsured": None if bare is None else bare / 100}
+        for k, (homes, none, bare) in rows.items()
+    }
 
 
 def main(key):
@@ -422,7 +487,7 @@ def main(key):
     mask = raster(lakes, f, f.half, 2048)
     mask.save(OUT / key / "water.png", optimize=True)
     core_water = np.asarray(raster(lakes, f, f.core, photo["core"].shape[0]))
-    spots = f.xy([[h["lon"], h["lat"]] for h in hs])
+    spots = f.xy([[h["lon"], h["lat"]] for h in hs if h["counted"]])
     box, blob, guessed = houses(key, f, spots)
     sizes["boxes"] = write(key, "boxes", box)
     sizes["outlines"] = write(key, "outlines", blob)
@@ -457,7 +522,7 @@ def main(key):
         key, "terrain", np.round((land - base) * 10).clip(-2000, 32000).astype("<i2")
     )
     best, labels = places(key, region, f)
-    eq = equity(key)
+    eq = equity()
     xy = f.xy([[t["lon"], t["lat"]] for t in region.tracts])
     tracts = []
     for n, t in enumerate(region.tracts):
@@ -496,7 +561,8 @@ def main(key):
                 "name": h["name"],
                 "x": round(float(p[0]), 1),
                 "y": round(float(p[1]), 1),
-                "inside": bool(np.abs(p).max() < f.half * 0.98),
+                "inside": bool(np.abs(p).max() < f.half * 0.98 and h["counted"]),
+                **({"of": h["of"]} if h["of"] else {}),
             }
             for h, p in zip(hs, hx, strict=True)
         ],
@@ -533,7 +599,7 @@ def routes(region, f, hs):
         "Little Company of Mary": 17,
         "Advocate Christ Medical Center": 20,
         "South Shore Hospital": 17,
-        "Palos Community Hospital": 23,
+        "Palos Hospital": 23,
         "Advocate South Suburban Hospital": 18,
         "Advocate Trinity Hospital": 16,
     }

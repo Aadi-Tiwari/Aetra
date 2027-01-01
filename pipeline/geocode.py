@@ -1,6 +1,6 @@
-"""Find street-level coordinates for hospitals that only had a ZIP-code location.
+"""Street-level places for emergency hospitals that the federal list misses, or places by ZIP code only.
 
-The first version of Aetra dropped these hospitals. Uses the free US Census geocoder.
+Uses the free US Census geocoder, and OpenStreetMap where that has no match.
 """
 
 import json
@@ -35,25 +35,63 @@ HISTORIC = [
     },
 ]
 
-# Medicare gives several Houston campuses one shared number, so the federal file only shows
-# the first. These five are on the Texas list of designated trauma hospitals
-# (dshs.texas.gov, Texas trauma facilities, December 2026). Points are from OpenStreetMap.
-CAMPUSES = [
-    ("lbj", "LYNDON B. JOHNSON HOSPITAL", 29.8116507, -95.3130613),
-    ("mh-southwest", "MEMORIAL HERMANN SOUTHWEST HOSPITAL", 29.6938465, -95.5224822),
-    ("mh-southeast", "MEMORIAL HERMANN SOUTHEAST HOSPITAL", 29.5828183, -95.2073307),
-    ("mh-cypress", "MEMORIAL HERMANN CYPRESS HOSPITAL", 29.9868588, -95.7325558),
-    ("hca-north-cypress", "HCA HOUSTON HEALTHCARE NORTH CYPRESS", 29.9266589, -95.6316425),
-]
+# Several campuses can share one Medicare number, and the federal file shows only the first. All of these
+# had a state license and an emergency room that is open day and night in December 2026. Points are from
+# OpenStreetMap. Homer Glen, Plainfield, Grayslake, Bayonne and Union are emergency centers without beds.
+CAMPUSES = {
+    "chicago": [
+        ("glenbrook", "Glenbrook Hospital", 42.0926205, -87.8526735),
+        ("skokie", "Skokie Hospital", 42.0559831, -87.7421705),
+        ("highland-park", "Highland Park Hospital", 42.190453, -87.808149),
+        ("homer-glen", "Silver Cross Homer Glen Emergency Care", 41.628729, -87.929124),
+        ("plainfield", "Edward Plainfield Emergency Center", 41.652774, -88.217417),
+        ("huntley", "Northwestern Medicine Huntley Hospital", 42.17816, -88.399777),
+        ("grayslake", "Northwestern Medicine Grayslake Emergency Center", 42.337426, -88.011273),
+        ("woodstock", "Northwestern Medicine Woodstock Hospital", 42.275525, -88.400862),
+        ("southlake", "Methodist Hospitals Southlake Campus", 41.45825, -87.3315),
+    ],
+    "houston": [
+        ("lbj", "Lyndon B. Johnson Hospital", 29.8116507, -95.3130613),
+        ("mh-southwest", "Memorial Hermann Southwest Hospital", 29.6938465, -95.5224822),
+        ("mh-southeast", "Memorial Hermann Southeast Hospital", 29.5828183, -95.2073307),
+        ("mh-cypress", "Memorial Hermann Cypress Hospital", 29.9868588, -95.7325558),
+        ("mh-pearland", "Memorial Hermann Pearland Hospital", 29.56369, -95.38883),
+        ("mh-woodlands", "Memorial Hermann The Woodlands Medical Center", 30.17407, -95.45437),
+        ("hca-north-cypress", "HCA Houston Healthcare North Cypress", 29.9266589, -95.6316425),
+        ("hca-mainland", "HCA Houston Healthcare Mainland", 29.3941, -94.98591),
+        ("mcnair", "Baylor St. Luke's McNair Campus", 29.69871, -95.3944),
+        ("independence-heights", "Independence Heights Hospital", 29.84795, -95.408471),
+        ("river-oaks", "River Oaks Hospital & Clinics", 29.731067, -95.4450385),
+        ("utmb-clear-lake", "UTMB Health Clear Lake Campus", 29.544993, -95.125694),
+        ("utmb-league-city", "UTMB Health League City Campus", 29.48092, -95.09856),
+        ("utmb-angleton", "UTMB Health Angleton Danbury Campus", 29.1839, -95.40538),
+        ("oakbend-williams-way", "OakBend Medical Center Williams Way", 29.55513, -95.71391),
+    ],
+    "nyc": [
+        ("rwj-bayonne", "RWJBarnabas Health at Bayonne", 40.665071, -74.1174205),
+        ("old-bridge", "Hackensack Meridian Old Bridge Medical Center", 40.382917, -74.323861),
+        ("overlook-union", "Overlook Emergency Services in Union", 40.674722, -74.265682),
+    ],
+}
 
 # The Census geocoder has no match for these, so their points come from OpenStreetMap
 # (ODbL). Palos is the centre of its hospital building in the Overture footprint data.
+# Franciscan Health Crown Point moved, and the federal list still has the old place. It also says that the
+# hospitals in Bayonne (310025) and Hoboken (310040) have no emergency room, but both do.
 MANUAL = {
     "140062": ("chicago", 41.66909, -87.81287),
+    "140308": ("chicago", 42.217031, -88.285065),
+    "150126": ("chicago", 41.387867, -87.323199),
+    "150195": ("chicago", 41.4211529, -87.324398),
     "450617": ("houston", 29.5410145, -95.1278911),
     "450820": ("houston", 29.5896185, -95.6303337),
     "670122": ("houston", 30.2055971, -95.4520960),
     "670342": ("houston", 29.9621086, -95.6825207),
+    "310012": ("nyc", 40.9647142, -74.071543),
+    "310025": ("nyc", 40.668126, -74.112626),
+    "310038": ("nyc", 40.495298, -74.449511),
+    "310040": ("nyc", 40.741356, -74.03401),
+    "310054": ("nyc", 40.811473, -74.203738),
 }
 
 
@@ -83,8 +121,9 @@ def main():
     with ThreadPoolExecutor(4) as pool:
         rows = list(pool.map(locate, HISTORIC + todo))
     rows += [
-        {"id": i, "name": name, "region": "houston", "lat": lat, "lon": lon, "matched": "manual"}
-        for i, name, lat, lon in CAMPUSES
+        {"id": i, "name": name, "region": region, "lat": lat, "lon": lon, "matched": "manual"}
+        for region, campuses in CAMPUSES.items()
+        for i, name, lat, lon in campuses
     ]
     OUT.write_text(json.dumps(rows, indent=1))
     for r in rows:

@@ -1,5 +1,159 @@
 [
  {
+  "id": "ny490",
+  "name": "Glen Cove Hospital",
+  "lat": 40.871731,
+  "lon": -73.62159,
+  "region": "nyc"
+ },
+ {
+  "id": "ny511",
+  "name": "NYU Langone Hospital-Long Island",
+  "lat": 40.741699,
+  "lon": -73.643082,
+  "region": "nyc"
+ },
+ {
+  "id": "ny513",
+  "name": "Mercy Hospital",
+  "lat": 40.688506,
+  "lon": -73.630922,
+  "region": "nyc"
+ },
+ {
+  "id": "ny518",
+  "name": "Long Island Jewish Valley Stream",
+  "lat": 40.681789,
+  "lon": -73.685814,
+  "region": "nyc"
+ },
+ {
+  "id": "ny527",
+  "name": "Mount Sinai South Nassau",
+  "lat": 40.6518227,
+  "lon": -73.6306909,
+  "region": "nyc"
+ },
+ {
+  "id": "ny528",
+  "name": "Nassau University Medical Center",
+  "lat": 40.725353,
+  "lon": -73.554321,
+  "region": "nyc"
+ },
+ {
+  "id": "ny541",
+  "name": "North Shore University Hospital",
+  "lat": 40.777381,
+  "lon": -73.7019214,
+  "region": "nyc"
+ },
+ {
+  "id": "ny550",
+  "name": "Syosset Hospital",
+  "lat": 40.810238,
+  "lon": -73.508614,
+  "region": "nyc"
+ },
+ {
+  "id": "ny551",
+  "name": "St. Joseph Hospital",
+  "lat": 40.725853,
+  "lon": -73.478714,
+  "region": "nyc"
+ },
+ {
+  "id": "ny552",
+  "name": "Plainview Hospital",
+  "lat": 40.774471,
+  "lon": -73.478264,
+  "region": "nyc"
+ },
+ {
+  "id": "ny563",
+  "name": "St. Francis Hospital & Heart Center",
+  "lat": 40.8047547,
+  "lon": -73.6705897,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1039",
+  "name": "NewYork-Presbyterian/Hudson Valley Hospital",
+  "lat": 41.291512,
+  "lon": -73.893341,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1045",
+  "name": "White Plains Hospital Center",
+  "lat": 41.026333,
+  "lon": -73.769585,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1061",
+  "name": "Montefiore Mount Vernon Hospital",
+  "lat": 40.912476,
+  "lon": -73.840004,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1072",
+  "name": "Montefiore New Rochelle Hospital",
+  "lat": 40.913021,
+  "lon": -73.787086,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1097",
+  "name": "SJRH - St Johns Division",
+  "lat": 40.968262,
+  "lon": -73.885033,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1098",
+  "name": "St. Joseph's Medical Center",
+  "lat": 40.929512,
+  "lon": -73.896957,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1117",
+  "name": "Northern Westchester Hospital",
+  "lat": 41.196774,
+  "lon": -73.72451,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1122",
+  "name": "New York-Presbyterian Westchester",
+  "lat": 40.941673,
+  "lon": -73.836334,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1124",
+  "name": "SJRH - Dobbs Ferry Pavillion",
+  "lat": 41.014721,
+  "lon": -73.862259,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1129",
+  "name": "Phelps Hospital",
+  "lat": 41.10900706,
+  "lon": -73.86308776,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1139",
+  "name": "Westchester Medical Center",
+  "lat": 41.08773,
+  "lon": -73.803993,
+  "region": "nyc"
+ },
+ {
   "id": "ny1164",
   "name": "BronxCare Hospital Center",
   "lat": 40.831772,
@@ -123,6 +277,13 @@
   "name": "Interfaith Medical Center",
   "lat": 40.67794,
   "lon": -73.937515,
+  "region": "nyc"
+ },
+ {
+  "id": "ny1318",
+  "name": "Wyckoff Heights Medical Center",
+  "lat": 40.70396404,
+  "lon": -73.9177637,
   "region": "nyc"
  },
  {
@@ -322,6 +483,13 @@
   "region": "nyc"
  },
  {
+  "id": "ny9691",
+  "name": "South Nassau Communities Hospital Off-Campus Emergency Department",
+  "lat": 40.594237,
+  "lon": -73.654958,
+  "region": "nyc"
+ },
+ {
   "id": "ny9700",
   "name": "Northwell Greenwich Village Hospital",
   "lat": 40.737576,
@@ -340,7 +508,8 @@
   "name": "Maimonides Health Bay Ridge Emergency Department",
   "lat": 40.61514,
   "lon": -74.02283,
-  "region": "nyc"
+  "region": "nyc",
+  "of": "ny1305"
  },
  {
   "id": "ca106380857",
@@ -413,6 +582,55 @@
   "region": "sf"
  },
  {
+  "id": "ca106410782",
+  "name": "SAN MATEO MEDICAL CENTER",
+  "lat": 37.5311212,
+  "lon": -122.2991235,
+  "region": "sf"
+ },
+ {
+  "id": "ca106410806",
+  "name": "KAISER FOUNDATION HOSPITAL - SOUTH SAN FRANCISCO",
+  "lat": 37.659206,
+  "lon": -122.4391154,
+  "region": "sf"
+ },
+ {
+  "id": "ca106410817",
+  "name": "AHMC SETON MEDICAL CENTER",
+  "lat": 37.6796714,
+  "lon": -122.4743635,
+  "region": "sf"
+ },
+ {
+  "id": "ca106410828",
+  "name": "AHMC SETON MEDICAL CENTER COASTSIDE",
+  "lat": 37.5263216,
+  "lon": -122.5072618,
+  "region": "sf"
+ },
+ {
+  "id": "ca106410852",
+  "name": "MILLS-PENINSULA MEDICAL CENTER",
+  "lat": 37.5918122,
+  "lon": -122.3833296,
+  "region": "sf"
+ },
+ {
+  "id": "ca106410891",
+  "name": "SEQUOIA HOSPITAL",
+  "lat": 37.479843,
+  "lon": -122.2546654,
+  "region": "sf"
+ },
+ {
+  "id": "ca106414139",
+  "name": "KAISER FOUNDATION HOSPITAL - REDWOOD CITY",
+  "lat": 37.4891882,
+  "lon": -122.2242762,
+  "region": "sf"
+ },
+ {
   "id": "ca106100005",
   "name": "CLOVIS COMMUNITY MEDICAL CENTER",
   "lat": 36.8378031,
@@ -459,6 +677,62 @@
   "name": "KAISER FOUNDATION HOSPITAL - FRESNO",
   "lat": 36.8424331,
   "lon": -119.780467,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106164029",
+  "name": "ADVENTIST HEALTH HANFORD",
+  "lat": 36.3232171,
+  "lon": -119.667877,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106201281",
+  "name": "MADERA COMMUNITY HOSPITAL",
+  "lat": 36.9434274,
+  "lon": -120.044069,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106204019",
+  "name": "VALLEY CHILDREN'S HOSPITAL",
+  "lat": 36.8840366,
+  "lon": -119.8003218,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106240924",
+  "name": "MEMORIAL HOSPITAL LOS BANOS",
+  "lat": 37.0640913,
+  "lon": -120.8592853,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106240942",
+  "name": "MERCY MEDICAL CENTER - MERCED",
+  "lat": 37.3400786,
+  "lon": -120.4672896,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106540734",
+  "name": "KAWEAH HEALTH MEDICAL CENTER",
+  "lat": 36.3279876,
+  "lon": -119.2950128,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106540798",
+  "name": "SIERRA VIEW MEDICAL CENTER",
+  "lat": 36.0685142,
+  "lon": -119.0274443,
+  "region": "fresno"
+ },
+ {
+  "id": "ca106540816",
+  "name": "ADVENTIST HEALTH TULARE",
+  "lat": 36.2211168,
+  "lon": -119.3385333,
   "region": "fresno"
  }
 ]

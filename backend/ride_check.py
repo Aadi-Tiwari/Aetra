@@ -51,6 +51,7 @@ def day(start):
         except OSError:
             if attempt == 2:
                 raise
+    path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(rows))
     return rows
 

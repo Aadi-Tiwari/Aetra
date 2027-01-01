@@ -11,6 +11,7 @@ import os
 import sys
 import zipfile
 from pathlib import Path
+from urllib.request import urlretrieve
 
 import numpy as np
 import shapefile
@@ -38,7 +39,10 @@ def houses(f, tracts):
     lonlat = lonlat[(area > 70) & (area < 330)]
     where = shapely.STRtree(shapely.points(lonlat))
     out = {}
-    with zipfile.ZipFile(ROOT / "art" / "cb_2020_17_tract_500k.zip") as z:
+    path = build.CACHE / "tracts_17.zip"
+    if not path.exists():
+        urlretrieve("https://www2.census.gov/geo/tiger/GENZ2020/shp/cb_2020_17_tract_500k.zip", path)
+    with zipfile.ZipFile(path) as z:
         name = next(n[:-4] for n in z.namelist() if n.endswith(".shp"))
         parts = {e: z.open(f"{name}.{e}") for e in ("shp", "shx", "dbf")}
         with shapefile.Reader(**parts) as reader:

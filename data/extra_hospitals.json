@@ -36,6 +36,102 @@
   "matched": "manual"
  },
  {
+  "id": "140308",
+  "name": "MERCYHEALTH HOSPITAL & PHYSICIAN CLINIC-CRYSTAL LA",
+  "address": "875 S ROUTE 31",
+  "city": "CRYSTAL LAKE",
+  "state": "IL",
+  "zip": "60014",
+  "region": "chicago",
+  "lat": 42.217031,
+  "lon": -88.285065,
+  "matched": "manual"
+ },
+ {
+  "id": "150126",
+  "name": "FRANCISCAN HEALTH CROWN POINT",
+  "address": "1201 S MAIN ST",
+  "city": "CROWN POINT",
+  "state": "IN",
+  "zip": "46307",
+  "region": "chicago",
+  "lat": 41.387867,
+  "lon": -87.323199,
+  "matched": "manual"
+ },
+ {
+  "id": "150195",
+  "name": "UCHICAGO MEDICINE NORTHWEST INDIANA",
+  "address": "10855 VIRGINIA STREET",
+  "city": "CROWN POINT",
+  "state": "IN",
+  "zip": "46307",
+  "region": "chicago",
+  "lat": 41.4211529,
+  "lon": -87.324398,
+  "matched": "manual"
+ },
+ {
+  "id": "310012",
+  "name": "VALLEY HOSPITAL",
+  "address": "4 VALLEY HEALTH PLAZA",
+  "city": "PARAMUS",
+  "state": "NJ",
+  "zip": "07652",
+  "region": "nyc",
+  "lat": 40.9647142,
+  "lon": -74.071543,
+  "matched": "manual"
+ },
+ {
+  "id": "310025",
+  "name": "CAREPOINT HEALTH - BAYONNE MEDICAL CENTER",
+  "address": "29 EAST 29TH ST",
+  "city": "BAYONNE",
+  "state": "NJ",
+  "zip": "07002",
+  "region": "nyc",
+  "lat": 40.668126,
+  "lon": -74.112626,
+  "matched": "manual"
+ },
+ {
+  "id": "310038",
+  "name": "ROBERT WOOD JOHNSON UNIVERSITY HOSPITAL",
+  "address": "ONE ROBERT WOOD JOHNSON PLACE",
+  "city": "NEW BRUNSWICK",
+  "state": "NJ",
+  "zip": "08901",
+  "region": "nyc",
+  "lat": 40.495298,
+  "lon": -74.449511,
+  "matched": "manual"
+ },
+ {
+  "id": "310040",
+  "name": "CAREPOINT HEALTH-HOBOKEN UNIVERSITY MEDICAL CENTER",
+  "address": "308 WILLOW AVE",
+  "city": "HOBOKEN",
+  "state": "NJ",
+  "zip": "07030",
+  "region": "nyc",
+  "lat": 40.741356,
+  "lon": -74.03401,
+  "matched": "manual"
+ },
+ {
+  "id": "310054",
+  "name": "HACKENSACK MERIDIAN MOUNTAINSIDE MEDICAL",
+  "address": "1 BAY AVENUE",
+  "city": "MONTCLAIR",
+  "state": "NJ",
+  "zip": "07042",
+  "region": "nyc",
+  "lat": 40.811473,
+  "lon": -74.203738,
+  "matched": "manual"
+ },
+ {
   "id": "450617",
   "name": "HCA HOUSTON HEALTHCARE CLEAR LAKE",
   "address": "500 W MEDICAL CENTER BLVD",
@@ -84,8 +180,80 @@
   "matched": "manual"
  },
  {
+  "id": "glenbrook",
+  "name": "Glenbrook Hospital",
+  "region": "chicago",
+  "lat": 42.0926205,
+  "lon": -87.8526735,
+  "matched": "manual"
+ },
+ {
+  "id": "skokie",
+  "name": "Skokie Hospital",
+  "region": "chicago",
+  "lat": 42.0559831,
+  "lon": -87.7421705,
+  "matched": "manual"
+ },
+ {
+  "id": "highland-park",
+  "name": "Highland Park Hospital",
+  "region": "chicago",
+  "lat": 42.190453,
+  "lon": -87.808149,
+  "matched": "manual"
+ },
+ {
+  "id": "homer-glen",
+  "name": "Silver Cross Homer Glen Emergency Care",
+  "region": "chicago",
+  "lat": 41.628729,
+  "lon": -87.929124,
+  "matched": "manual"
+ },
+ {
+  "id": "plainfield",
+  "name": "Edward Plainfield Emergency Center",
+  "region": "chicago",
+  "lat": 41.652774,
+  "lon": -88.217417,
+  "matched": "manual"
+ },
+ {
+  "id": "huntley",
+  "name": "Northwestern Medicine Huntley Hospital",
+  "region": "chicago",
+  "lat": 42.17816,
+  "lon": -88.399777,
+  "matched": "manual"
+ },
+ {
+  "id": "grayslake",
+  "name": "Northwestern Medicine Grayslake Emergency Center",
+  "region": "chicago",
+  "lat": 42.337426,
+  "lon": -88.011273,
+  "matched": "manual"
+ },
+ {
+  "id": "woodstock",
+  "name": "Northwestern Medicine Woodstock Hospital",
+  "region": "chicago",
+  "lat": 42.275525,
+  "lon": -88.400862,
+  "matched": "manual"
+ },
+ {
+  "id": "southlake",
+  "name": "Methodist Hospitals Southlake Campus",
+  "region": "chicago",
+  "lat": 41.45825,
+  "lon": -87.3315,
+  "matched": "manual"
+ },
+ {
   "id": "lbj",
-  "name": "LYNDON B. JOHNSON HOSPITAL",
+  "name": "Lyndon B. Johnson Hospital",
   "region": "houston",
   "lat": 29.8116507,
   "lon": -95.3130613,
@@ -93,7 +261,7 @@
  },
  {
   "id": "mh-southwest",
-  "name": "MEMORIAL HERMANN SOUTHWEST HOSPITAL",
+  "name": "Memorial Hermann Southwest Hospital",
   "region": "houston",
   "lat": 29.6938465,
   "lon": -95.5224822,
@@ -101,7 +269,7 @@
  },
  {
   "id": "mh-southeast",
-  "name": "MEMORIAL HERMANN SOUTHEAST HOSPITAL",
+  "name": "Memorial Hermann Southeast Hospital",
   "region": "houston",
   "lat": 29.5828183,
   "lon": -95.2073307,
@@ -109,18 +277,122 @@
  },
  {
   "id": "mh-cypress",
-  "name": "MEMORIAL HERMANN CYPRESS HOSPITAL",
+  "name": "Memorial Hermann Cypress Hospital",
   "region": "houston",
   "lat": 29.9868588,
   "lon": -95.7325558,
   "matched": "manual"
  },
  {
+  "id": "mh-pearland",
+  "name": "Memorial Hermann Pearland Hospital",
+  "region": "houston",
+  "lat": 29.56369,
+  "lon": -95.38883,
+  "matched": "manual"
+ },
+ {
+  "id": "mh-woodlands",
+  "name": "Memorial Hermann The Woodlands Medical Center",
+  "region": "houston",
+  "lat": 30.17407,
+  "lon": -95.45437,
+  "matched": "manual"
+ },
+ {
   "id": "hca-north-cypress",
-  "name": "HCA HOUSTON HEALTHCARE NORTH CYPRESS",
+  "name": "HCA Houston Healthcare North Cypress",
   "region": "houston",
   "lat": 29.9266589,
   "lon": -95.6316425,
+  "matched": "manual"
+ },
+ {
+  "id": "hca-mainland",
+  "name": "HCA Houston Healthcare Mainland",
+  "region": "houston",
+  "lat": 29.3941,
+  "lon": -94.98591,
+  "matched": "manual"
+ },
+ {
+  "id": "mcnair",
+  "name": "Baylor St. Luke's McNair Campus",
+  "region": "houston",
+  "lat": 29.69871,
+  "lon": -95.3944,
+  "matched": "manual"
+ },
+ {
+  "id": "independence-heights",
+  "name": "Independence Heights Hospital",
+  "region": "houston",
+  "lat": 29.84795,
+  "lon": -95.408471,
+  "matched": "manual"
+ },
+ {
+  "id": "river-oaks",
+  "name": "River Oaks Hospital & Clinics",
+  "region": "houston",
+  "lat": 29.731067,
+  "lon": -95.4450385,
+  "matched": "manual"
+ },
+ {
+  "id": "utmb-clear-lake",
+  "name": "UTMB Health Clear Lake Campus",
+  "region": "houston",
+  "lat": 29.544993,
+  "lon": -95.125694,
+  "matched": "manual"
+ },
+ {
+  "id": "utmb-league-city",
+  "name": "UTMB Health League City Campus",
+  "region": "houston",
+  "lat": 29.48092,
+  "lon": -95.09856,
+  "matched": "manual"
+ },
+ {
+  "id": "utmb-angleton",
+  "name": "UTMB Health Angleton Danbury Campus",
+  "region": "houston",
+  "lat": 29.1839,
+  "lon": -95.40538,
+  "matched": "manual"
+ },
+ {
+  "id": "oakbend-williams-way",
+  "name": "OakBend Medical Center Williams Way",
+  "region": "houston",
+  "lat": 29.55513,
+  "lon": -95.71391,
+  "matched": "manual"
+ },
+ {
+  "id": "rwj-bayonne",
+  "name": "RWJBarnabas Health at Bayonne",
+  "region": "nyc",
+  "lat": 40.665071,
+  "lon": -74.1174205,
+  "matched": "manual"
+ },
+ {
+  "id": "old-bridge",
+  "name": "Hackensack Meridian Old Bridge Medical Center",
+  "region": "nyc",
+  "lat": 40.382917,
+  "lon": -74.323861,
+  "matched": "manual"
+ },
+ {
+  "id": "overlook-union",
+  "name": "Overlook Emergency Services in Union",
+  "region": "nyc",
+  "lat": 40.674722,
+  "lon": -74.265682,
   "matched": "manual"
  }
 ]
