@@ -105,7 +105,7 @@ export function makeTrees({ meta, trees }: CityData, quality: number) {
     vertexHead: HEAD, normal: NORMAL, position: POSITION, uniforms: { uTrees: shared.uTrees }, fragmentHead: SEEN, cut: CUT, round: true,
     /* Each tree keeps the green it has in the aerial photo, a little lighter, because the photo looks into its shade. */
     colour: /* glsl */ `
-      vec3 own = pow(vTint, vec3(2.2)) * 2.3 + vec3(0.012, 0.018, 0.0);
+      vec3 own = pow(max(vTint, vec3(0.0)), vec3(2.2)) * 2.3 + vec3(0.012, 0.018, 0.0);
       own = mix(own, ${tone("#6f8a3c")}, 0.35) * (0.8 + 0.4 * vAge);
       vec3 blade = texture2D(uLeaf, vCard).rgb / 0.30;
       diffuseColor.rgb = vLeaf > 0.5 ? own * mix(vec3(1.0), blade, 0.8) * mix(0.42, 1.12, smoothstep(-0.8, 0.75, vUp)) : ${tone("#5a4a3d")};`,

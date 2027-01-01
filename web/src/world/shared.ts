@@ -73,7 +73,8 @@ const BUMP = /* glsl */ `
 {
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
   float det = dot(sx, r1) * faceDirection;
-  normal = normalize(abs(det) * normal - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2));
+  vec3 tilted = abs(det) * normal - sign(det) * (dFdx(relief) * r1 + dFdy(relief) * r2);
+  if (dot(tilted, tilted) > 1e-20) normal = normalize(tilted);
 }`;
 
 /** Adds code to a built-in material, so lights, shadows and fog keep working. Set `bumpy` when `colour` works out a `relief`, and `round` to light both sides alike. */
@@ -88,11 +89,13 @@ export function patch<T extends THREE.Material>(material: T, { vertexHead = "", 
       .replace("#include <fog_vertex>", "vFogDepth = -mvPosition.z + 60000.0 * pow(smoothstep(uBrink, 1.0, max(abs(transformed.x), abs(transformed.z)) / uHalf), 2.0);");
     shader.fragmentShader = `uniform float uNight, uTime, uPaper;\n${fragmentHead}\n${shader.fragmentShader}`
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${cut}`)
-      .replace("#include <color_fragment>", `${colour ?? "#include <color_fragment>"}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52 + 0.44 * sqrt(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)))), uPaper * 0.88);`)
+      .replace("#include <color_fragment>", `${colour ?? "#include <color_fragment>"}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52 + 0.44 * sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))))), uPaper * 0.88);`)
       .replace("#include <normal_fragment_begin>", round ? "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;" : "#include <normal_fragment_begin>")
       .replace("#include <normal_fragment_maps>", bumpy ? BUMP : "#include <normal_fragment_maps>")
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${rough}`)
-      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${glow}`);
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${glow}`)
+      /* One pixel that isn't a number would spread through the glow into a black square. */
+      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\nif (!(dot(gl_FragColor.rgb, vec3(1.0)) < 60000.0)) gl_FragColor.rgb = diffuseColor.rgb * 0.1;");
   };
   material.customProgramCacheKey = () => vertexHead + normal + position + fragmentHead + cut + colour + rough + glow + bumpy + round;
   return material;
