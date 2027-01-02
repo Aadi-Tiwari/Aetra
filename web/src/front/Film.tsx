@@ -42,20 +42,19 @@ export function Reel({ name, at, ended, model = false }: { name: string; at: () 
   );
 }
 
-/** A film that repeats while it is on screen. It can be paused, and it starts paused when motion is reduced. */
+/** A film that repeats while it is on screen. With motion reduced it stays a picture. */
 export function Loop({ name }: { name: string }) {
-  const box = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null), near = useNear(box, "900px", true), seen = useNear(box), [paused, setPaused] = useState(!MOTION);
+  const box = useRef<HTMLDivElement>(null), video = useRef<HTMLVideoElement>(null), near = useNear(box, "900px", true), seen = useNear(box);
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (seen && !paused) v.play().catch(() => {}); else v.pause();
-  }, [near, seen, paused]);
+    if (seen) v.play().catch(() => {}); else v.pause();
+  }, [near, seen]);
   return (
     <div className="film" ref={box}>
       <img src={film(name, ".webp")} alt="" loading="lazy" />
-      {near && <video ref={video} src={film(name, ".mp4")} muted loop playsInline preload={paused ? "none" : "auto"} />}
+      {MOTION && near && <video ref={video} src={film(name, ".mp4")} muted loop playsInline preload="auto" />}
       <Made />
-      <button type="button" className="pause" onClick={() => setPaused(!paused)}>{paused ? "Play film" : "Pause film"}</button>
     </div>
   );
 }

@@ -24,9 +24,8 @@ b, .steps li::before { font-stretch: 100%; }
 .film :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--look, 60% 50%); }
 .film img { transition: opacity 0.4s; }
 .film img.off { opacity: 0; }
-.made, .pause { position: absolute; z-index: 1; bottom: 0.9rem; font-size: 0.875rem; line-height: 1.3; text-shadow: 0 0 8px #0b141c, 0 0 3px #0b141c; }
+.made { position: absolute; z-index: 1; bottom: 0.9rem; font-size: 0.875rem; line-height: 1.3; text-shadow: 0 0 8px #0b141c, 0 0 3px #0b141c; }
 .made { right: var(--edge); opacity: 0.9; }
-.pause { left: var(--edge); padding: 0.4rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
 .over { position: relative; height: 100%; padding: 6.4rem var(--edge) 3.4rem; }
 .over > * { pointer-events: auto; }
 
@@ -42,7 +41,7 @@ b, .steps li::before { font-stretch: 100%; }
 
 .care { position: relative; z-index: 2; min-height: 100vh; min-height: 100svh; display: grid; background: #0b141c; }
 .care .film::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #0b141c 22%, rgb(11 20 28 / 0.72) 46%, transparent 74%); }
-.care .made, .care .pause { z-index: 2; }
+.care .made { z-index: 2; }
 .care .over { display: flex; flex-direction: column; justify-content: space-between; gap: clamp(9rem, 30vh, 22rem); padding-bottom: 4.2rem; }
 .patients { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1.4rem, 2.6vw, 3.4rem); }
 .patients h3 { font-weight: 600; line-height: 1.25; }
@@ -184,8 +183,7 @@ b, .steps li::before { font-stretch: 100%; }
 
   .hall .film::after { background: linear-gradient(to top, #0b141c, rgb(11 20 28 / 0.55) 30%, transparent 58%); }
   /* Above the first number, which scrolls over the film. */
-  .care :is(.made, .pause) { bottom: auto; top: 60vh; top: 60svh; }
-  .care .made { padding: 0.4rem 0; }
+  .care .made { bottom: auto; top: 60vh; top: 60svh; padding: 0.4rem 0; }
   .care .film { position: sticky; top: 0; inset: auto; grid-area: 1 / 1; height: 100vh; height: 100svh; }
   .care .over { grid-area: 1 / 1; height: auto; gap: 52vh; padding-bottom: 5rem; }
   .patients { grid-template-columns: 1fr; gap: 0; margin-inline: calc(var(--edge) * -1); padding: 0.5rem var(--edge) 0; background: #0b141c; }

@@ -21,7 +21,7 @@ MetroSouth Medical Center in Blue Island, Illinois shut in September 2019. Aetra
 | People whose closest emergency room was MetroSouth | 68,556 |
 | Their average drive, before and after | 9 minutes, then 14 |
 | People counted in Blue Island who lost at least 8 minutes each way | 20,311 (all of them) |
-| People who lost more than 10 minutes each way | 9,193 |
+| People who lost 10 minutes or more each way | 9,193 |
 | Affected households with no car | about 3,500 |
 | The average trip without a car (bus, train or walking) on today's timetable, with MetroSouth open and closed | 28 minutes, then 40 |
 

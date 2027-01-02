@@ -104,23 +104,20 @@ async function aisle(page, moving) {
   await stands(0, 0.35, "back near its start");
 }
 
-/** The film that repeats: it runs while it is on screen, and the button stops it. With less motion it waits for the button. */
+/** The film that repeats: it runs while it is on screen, without any buttons. With less motion it is a picture. */
 async function loops(page, moving) {
   for (const scene of ["care"]) {
     await go(page, scene, 0);
     const q = `[data-scene=${scene}]`, runs = (yes) => until(page, ([q, yes]) => { const v = document.querySelector(`${q} video`); return v && v.paused !== yes && (!yes || v.currentTime > 0); }, [q, yes], `${scene}: the film ${yes ? "running" : "standing still"}`);
+    await until(page, (q) => { const i = document.querySelector(`${q} .film img`); return i.complete && i.naturalWidth > 0; }, q, `${scene}: the picture`);
+    assert.equal(await page.locator(`${q} button`).count(), 0, `${scene}: a button on the film`);
+    if (!moving) { assert.equal(await page.locator(`${q} video`).count(), 0, `${scene}: a film with less motion`); continue; }
     await page.waitForSelector(`${q} video`, { state: "attached" });
-    if (!moving) { await runs(false); await page.click(`${q} .pause`); }
-    await runs(true);
-    assert.equal(await page.textContent(`${q} .pause`), "Pause film");
-    await page.click(`${q} .pause`);
-    await runs(false);
-    assert.equal(await page.textContent(`${q} .pause`), "Play film");
-    if (!moving) continue;
-    await page.click(`${q} .pause`);
     await runs(true);
     await go(page, "limits");
     await runs(false);
+    await go(page, scene, 0);
+    await runs(true);
   }
 }
 
